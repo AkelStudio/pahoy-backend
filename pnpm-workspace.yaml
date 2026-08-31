@@ -1,0 +1,20 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+# pnpm 11 enables `minimumReleaseAge` (default 1440 min = 24h) to mitigate
+# supply-chain attacks. The JS lint/type toolchain (eslint, typescript-eslint,
+# ignore) publishes very frequently, often fresh within 24h, which trips the
+# gate on every install. Exempt these dev-only packages from the age check
+# while keeping protection for everything else (runtime deps etc.).
+minimumReleaseAgeExclude:
+  - "@typescript-eslint/*"
+  - "typescript-eslint"
+  - "@eslint/*"
+  - "eslint"
+  - "ignore"
+
+# esbuild powers `tsx` and `vitest`; allow its postinstall script to run.
+# (pnpm 11 replaces the old `onlyBuiltDependencies` list with this map.)
+allowBuilds:
+  esbuild: true

@@ -1,0 +1,34 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+build/
+coverage/
+*.tsbuildinfo
+
+# Environment — never commit secrets
+.env
+.env.*
+!.env.example
+
+# Prisma generated client (populated by `prisma generate`)
+packages/db/src/generated/
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# OS / editor cruft
+.DS_Store
+.DSStore
+.idea/
+.vscode/.
+*.swp
+
+# Temp
+tmp/
+.tmp/
+
+api-spec.json
