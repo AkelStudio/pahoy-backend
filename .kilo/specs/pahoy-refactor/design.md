@@ -113,17 +113,17 @@ datasource db {
 }
 
 enum ContractStatus {
-  Propuesta
-  Activo
-  Concluido
-  Confirmado
-  Disputa
-  Cancelado
+  Proposal
+  Active
+  Concluded
+  Confirmed
+  Dispute
+  Canceled
 }
 
 enum PriceType {
-  Fijo
-  Horas
+  Fixed
+  Hourly
 }
 
 model User {
@@ -230,7 +230,7 @@ model Contract {
   id        String         @id @default(uuid()) @db.Uuid
   gigId     String         @db.Uuid
   clientId  String?        @db.Uuid   // null until accepted
-  status    ContractStatus @default(Propuesta)
+  status    ContractStatus @default(Proposal)
   price     Decimal?       @db.Decimal(12, 2)
   priceType PriceType
   createdAt DateTime       @default(now())
@@ -418,10 +418,10 @@ model IdempotencyKey {
 | GET | `/v1/gigs/my-gigs` | auth | — | — | `?isActive=` |
 | GET | `/v1/contracts/list` | auth | — | — | filters |
 | GET | `/v1/contracts/retrieve/:contractId` | auth | — | — | access-controlled |
-| POST | `/v1/contracts/create` | auth | — | ✅ | `Propuesta` |
+| POST | `/v1/contracts/create` | auth | — | ✅ | `Proposal` |
 | PATCH | `/v1/contracts/update/:contractId` | auth | ✅ | — | |
 | DELETE | `/v1/contracts/delete/:contractId` | auth | ✅ | — | 204 |
-| PATCH | `/v1/contracts/accept/:contractId` | auth | ✅ | ✅ | `Propuesta→Activo` |
+| PATCH | `/v1/contracts/accept/:contractId` | auth | ✅ | ✅ | `Proposal→Active` |
 | GET | `/v1/reviews/list` | auth | — | — | `?gig=` |
 | GET | `/v1/reviews/retrieve/:reviewId` | auth | — | — | |
 | PATCH | `/v1/reviews/update/:reviewId` | auth | ✅ | — | caller's side only |
@@ -458,7 +458,7 @@ Zod-validated env, fail-fast on boot. Keys: `NODE_ENV`, `PORT`, `DATABASE_URL`, 
 - `withVersionGuard(service)` middleware: parse `If-Match` → integer `version`; missing → 428; malformed → 400.
 - Writes use Prisma `updateMany({ where: { id, version }, data: { ..., version: { increment: 1 } } })` (or a `$transaction` for multi-table writes). `count === 0` → `PreconditionFailed(serverVersion)` (re-read current row for `currentVersion`).
 - Reads attach `ETag: v${version}` and include `version` in the body.
-- Contract `accept` combines version check **and** `status: Propuesta` in the same `updateMany` where clause; a non-`Propuesta` current state yields 409.
+- Contract `accept` combines version check **and** `status: Proposal` in the same `updateMany` where clause; a non-`Proposal` current state yields 409.
 
 ### 4.4 Idempotency
 - Middleware reads `Idempotency-Key` → `keyHash = sha256(key)` scoped by `userId` + `operation`.
@@ -507,8 +507,8 @@ Zod-validated env, fail-fast on boot. Keys: `NODE_ENV`, `PORT`, `DATABASE_URL`, 
 1. Auth + membership/ownership derived from token (must be a prospective client; talent cannot accept own gig).
 2. `If-Match` parsed.
 3. Atomic conditional update:
-   `updateMany({ where: { id, version, status: 'Propuesta', clientId: null }, data: { clientId, status: 'Activo', version: { increment: 1 } } })`.
-4. `count=0` → distinguish: version mismatch → 412(`currentVersion`); status already non-`Propuesta` → 409.
+   `updateMany({ where: { id, version, status: 'Proposal', clientId: null }, data: { clientId, status: 'Active', version: { increment: 1 } } })`.
+4. `count=0` → distinguish: version mismatch → 412(`currentVersion`); status already non-`Proposal` → 409.
 5. On success, create `ContractCrossReview` (lifecycle signal equivalent), return updated contract.
 
 ### 5.6 Chat send (REST + socket)

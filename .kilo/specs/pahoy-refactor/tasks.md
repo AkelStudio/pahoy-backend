@@ -108,7 +108,7 @@ Each task is **atomic, testable, and commits as one unit**. Tasks must be execut
 - Verify: integration — filters; access matrix (403 for outsiders); idempotent create replay; stale delete → 412.
 
 ### T18 Contracts — accept (concurrency-safe)
-- `PATCH /v1/contracts/accept/:contractId` atomic `updateMany({ where:{id,version,status:Propuesta,clientId:null}, data:{clientId,status:Activo}})` + `ContractCrossReview` creation.
+- `PATCH /v1/contracts/accept/:contractId` atomic `updateMany({ where:{id,version,status:Proposal,clientId:null}, data:{clientId,status:Active}})` + `ContractCrossReview` creation.
 - `Idempotency-Key`; talent-cannot-accept-own-gig → 403/409; state machine + 409 on illegal transitions.
 - Verify: **concurrency test** — two clients `Promise.all` accept → exactly one 200, other 409/412; stale `If-Match` → 412.
 

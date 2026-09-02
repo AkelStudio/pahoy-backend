@@ -70,6 +70,7 @@ This document defines **what** must be built. It deliberately **drops DRF compat
 
 - **Version prefix:** all REST routes live under **`/v1`** (e.g., `POST /v1/auth/register`). Socket.IO is separate (gateway namespace), not `/v1`.
 - **JSON casing:** all request/response keys use **camelCase** (Prisma-native). No snake_case serialization layer. Multi-word *URL path* segments remain lowercase-hyphenated (`/my-skills`, `/my-gigs`, `/change-email`, `/delete-account`, `/update-location`).
+- **Language of model naming:** all **enum values and schema properties are English** — `ContractStatus { Proposal, Active, Concluded, Confirmed, Dispute, Canceled }`, `PriceType { Fixed, Hourly }`.
 - **Trailing slashes:** canonical routes have **no trailing slash**. A trailing-slash variant returns 404.
 - **Auth scheme:** `Authorization: Bearer <access_token>`.
 - **Success responses:** single resources returned at the top level; collections use `{ data, meta }`.
@@ -218,12 +219,12 @@ Requirements are numbered `F-<group>-<n>`. Acceptance criteria (`AC`) are testab
 ### 5.8 Contracts
 - **F-CTR-1** `GET /v1/contracts/list` — contracts for the user; filters `status`, `minPrice`, `maxPrice`, `minCreatedAt`, `maxCreatedAt`, `minUpdatedAt`, `maxUpdatedAt`. Enriched: `gigName`, `gigFrontImage`, `counterpartyName`, `counterpartyVerified`, `counterpartyProfilePic`.
 - **F-CTR-2** `GET /v1/contracts/retrieve/:contractId` — retrieve (access-controlled).
-- **F-CTR-3** `POST /v1/contracts/create` `{gig, price?, priceType?}` — create a `Propuesta`; price defaults from the Gig. Accepts `Idempotency-Key`.
+- **F-CTR-3** `POST /v1/contracts/create` `{gig, price?, priceType?}` — create a `Proposal`; price defaults from the Gig. Accepts `Idempotency-Key`.
 - **F-CTR-4** `PATCH /v1/contracts/update/:contractId` — update status or price; requires `If-Match`.
 - **F-CTR-5** `DELETE /v1/contracts/delete/:contractId` — delete (204); requires `If-Match`.
-- **F-CTR-6** `PATCH /v1/contracts/accept/:contractId` — assign current user as client, `Propuesta → Activo`; requires `If-Match`; accepts `Idempotency-Key`.
+- **F-CTR-6** `PATCH /v1/contracts/accept/:contractId` — assign current user as client, `Proposal → Active`; requires `If-Match`; accepts `Idempotency-Key`.
   - AC: only one client accepts a given proposal (OCC + state predicate, §5.14); a talent cannot accept their own gig's contract as client.
-- **F-CTR-7** Status machine: `Propuesta → Activo → Concluido` (plus `Confirmado`, `Disputa`, `Cancelado`). Invalid transitions → 409.
+- **F-CTR-7** Status machine: `Proposal → Active → Concluded` (plus `Confirmed`, `Dispute`, `Canceled`). Invalid transitions → 409.
 
 **Access control (contracts):** list/retrieve/delete allowed if the user is (1) the assigned `client`, (2) the gig's talent, or (3) a participant in a `ChatRoom` associated with the contract's gig.
 
@@ -264,7 +265,7 @@ Requirements are numbered `F-<group>-<n>`. Acceptance criteria (`AC`) are testab
 - **F-OCC-2** Every state-mutating operation on an existing resource (**update/delete/accept** for `Profile`, `Skill`, `Gig`, `Contract`, `Review`; `PATCH /v1/auth/update-location` on `User`) must present the base version via **`If-Match: "<version>"`**.
   - Missing `If-Match` → **428**; malformed → 400; mismatch → **412** with `currentVersion` in the error envelope.
 - **F-OCC-3** Writes are conditional and atomic: `WHERE id = ? AND version = ?` with `version = version + 1` in one statement/transaction; zero rows → 412.
-- **F-OCC-4** Contract state transitions also use a **state predicate** (`WHERE status = 'Propuesta'`) so `accept` is exactly-once under concurrency (`Propuesta → Activo`); a second accept → 409/412, never a double assignment.
+- **F-OCC-4** Contract state transitions also use a **state predicate** (`WHERE status = 'Proposal'`) so `accept` is exactly-once under concurrency (`Proposal → Active`); a second accept → 409/412, never a double assignment.
 - **F-OCC-5** Reads never conflict; updates/deletes on already-deleted resources → 404.
 - **F-OCC-6** Scope = all mutable aggregates: `Profile`, `Skill`, `Gig`, `Contract` (incl. `accept`), `Review`, `User` (location). `Message`s are append-only (no OCC); `ChatRoom` participant changes are server-managed only.
 
@@ -275,7 +276,7 @@ Requirements are numbered `F-<group>-<n>`. Acceptance criteria (`AC`) are testab
 Detail in Phase 2 (`design.md`). Invariants (camelCase Prisma fields):
 
 - UUID PKs; `createdAt`/`updatedAt` on all; **`version Int @default(1)`** on all mutable aggregates.
-- Enums: `ContractStatus { Propuesta, Activo, Concluido, Confirmado, Disputa, Cancelado }`; `PriceType { Fijo, Horas }`; `Proficiency { 1..5 }`; `YearsExperience { 0,1,3,5,7 }`.
+- Enums: `ContractStatus { Proposal, Active, Concluded, Confirmed, Dispute, Canceled }`; `PriceType { Fixed, Hourly }`; `Proficiency { 1..5 }`; `YearsExperience { 0,1,3,5,7 }`.
 - `User.email` case-insensitive unique (`citext` + unique lower() index).
 - Refresh tokens: `tokenHash` (unique), `userId`, `expiresAt`, `rotatedFromId`, `revokedAt`, `familyId`, plus rotation metadata for the reuse-grace window.
 - TOTP: `TotpCredential` (`secret` encrypted, `confirmed`, `failedAttempts` counter), `RecoveryCode` (`codeHash`, `usedAt`).
@@ -289,7 +290,7 @@ Detail in Phase 2 (`design.md`). Invariants (camelCase Prisma fields):
 
 ## 7. Edge cases
 
-1. Two clients accept the same `Propuesta` concurrently → exactly one succeeds (§5.14).
+1. Two clients accept the same `Proposal` concurrently → exactly one succeeds (§5.14).
 2. Two authors update the same aggregate concurrently → stale write → 412 with `currentVersion`.
 3. Stale read + retry: client re-fetches `version`/`ETag`, re-applies, resends `If-Match`.
 4. Concurrent `/v1/auth/refresh` with the same token → grace window prevents false family revocation (§5.2).

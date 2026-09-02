@@ -15,6 +15,9 @@ minimumReleaseAgeExclude:
   - "ignore"
 
 # esbuild powers `tsx` and `vitest`; allow its postinstall script to run.
+# Prisma downloads its engines on install (needed for the prisma CLI).
 # (pnpm 11 replaces the old `onlyBuiltDependencies` list with this map.)
 allowBuilds:
   esbuild: true
+  prisma: true
+  "@prisma/engines": true

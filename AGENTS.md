@@ -27,8 +27,9 @@ Greenfield rewrite of the PaHoy freelancing marketplace backend from Django/DRF 
 - **Idempotency:** `Idempotency-Key` header (contract create/accept, chat room create/message send) + `messageId` dedupe on Socket.IO.
 - **Prisma ORM 7:** `prisma-client` generator (output required), `prisma.config.ts`, `@prisma/adapter-pg` driver adapter, ESM.
 - **Auth:** access ~15m + rotating refresh ~7d (hashed in Postgres, family revoke with reuse-grace window), optional TOTP with per-account anti-bruteforce.
-- **Contracts:** status machine `Propuesta → Activo → Concluido` (+ Confirmado/Disputa/Cancelado); `accept` guarded by version + state predicate (exactly-once).
+- **Contracts:** status machine `Proposal → Active → Concluded` (+ Confirmed/Dispute/Canceled); `accept` guarded by version + state predicate (exactly-once).
 - **Money:** `Decimal(12,2)`, serialized as string.
+- **Language of schema/naming:** all enum values and schema properties (model + field names) are **English** — `ContractStatus { Proposal, Active, Concluded, Confirmed, Dispute, Canceled }`, `PriceType { Fixed, Hourly }`.
 - **Collections:** `{ data, meta }` envelope; page-number for lists, `afterId` cursor for chat messages.
 - **Health:** `/v1/health/live` + `/v1/health/ready`.
 - Fixed legacy typo: `gig_secong_img` → `gigSecondImg`.

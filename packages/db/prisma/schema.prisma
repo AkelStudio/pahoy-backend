@@ -1,0 +1,263 @@
+// Prisma ORM 7 schema — PaHoy backend (design §2.3, authoritative sketch).
+// Conventions: UUID string PKs (@db.Uuid), createdAt/updatedAt on all models,
+// `version Int @default(1)` on mutable aggregates, camelCase fields, and all
+// enum values + model/field names in English (design decision, see AGENTS.md).
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum ContractStatus {
+  Proposal
+  Active
+  Concluded
+  Confirmed
+  Dispute
+  Canceled
+}
+
+enum PriceType {
+  Fixed
+  Hourly
+}
+
+model User {
+  id           String   @id @default(uuid()) @db.Uuid
+  username     String   @unique @db.VarChar(150)
+  email        String   @unique @db.Citext
+  passwordHash String
+  location     Unsupported("geometry(Point, 4326)")? // PostGIS geometry; accessed only via $queryRaw
+  isStaff      Boolean  @default(false)
+  isActive     Boolean  @default(true)
+  isAnonymous  Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  version      Int      @default(1)
+
+  profile           Profile?
+  refreshTokens     RefreshToken[]
+  totpCredential    TotpCredential?
+  recoveryCodes     RecoveryCode[]
+  sentMessages      Message[]            @relation("MessageSender")
+  memberships       ChatRoomParticipant[]
+  ownedRooms        ChatRoom[]           @relation("ChatRoomClient")
+  contractsAsClient Contract[]           @relation("ContractClient")
+  idempotencyKeys   IdempotencyKey[]
+
+  // Prisma 7 supports GiST on Unsupported columns (design §2.4 note in tasks
+  // assumed it could not be declared in schema; native declaration removes the
+  // raw-migration workaround and the associated migrate-drift).
+  @@index([location], type: Gist)
+}
+
+model Profile {
+  id                 String    @id @default(uuid()) @db.Uuid
+  userId             String    @unique @db.Uuid
+  firstName          String?
+  lastName           String?
+  birthDate          DateTime? @db.Date
+  bio                String?
+  phoneNumber        String?
+  documentId         String?   @db.VarChar(25)
+  profilePic         String?
+  kycVerified        Boolean   @default(false)
+  kycVerifiedDate    DateTime?
+  onboardingComplete Boolean   @default(false)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  version            Int       @default(1)
+
+  user          User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+  clientProfile ClientProfile?
+  talentProfile TalentProfile?
+}
+
+model ClientProfile {
+  id        String  @id @default(uuid()) @db.Uuid
+  profileId String  @unique @db.Uuid
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+}
+
+model TalentProfile {
+  id        String  @id @default(uuid()) @db.Uuid
+  profileId String  @unique @db.Uuid
+  profile   Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  skills    Skill[]
+  gigs      Gig[]
+}
+
+model Skill {
+  id          String   @id @default(uuid()) @db.Uuid
+  talentId    String   @db.Uuid
+  name        String
+  description String
+  proficiency Int // 1..5 (Zod-validated)
+  years       Int // 0|1|3|5|7 (Zod-validated)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  version     Int      @default(1)
+
+  talent TalentProfile @relation(fields: [talentId], references: [id], onDelete: Cascade)
+  @@index([talentId])
+}
+
+model Gig {
+  id           String    @id @default(uuid()) @db.Uuid
+  talentId     String    @db.Uuid
+  name         String    @db.VarChar(255)
+  description  String
+  gigFrontImg  String?
+  gigSecondImg String?
+  gigThirdImg  String?
+  price        Decimal   @db.Decimal(12, 2)
+  priceType    PriceType
+  isActive     Boolean   @default(true)
+  tags         Json? // string[] (OQ-2: jsonb)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  version      Int       @default(1)
+
+  talent    TalentProfile @relation(fields: [talentId], references: [id], onDelete: Cascade)
+  contracts Contract[]
+  rooms     ChatRoom[]
+  @@index([talentId])
+  @@index([isActive])
+}
+
+model Contract {
+  id        String         @id @default(uuid()) @db.Uuid
+  gigId     String         @db.Uuid
+  clientId  String?        @db.Uuid // null until accepted
+  status    ContractStatus @default(Proposal)
+  price     Decimal?       @db.Decimal(12, 2)
+  priceType PriceType
+  createdAt DateTime       @default(now())
+  updatedAt DateTime       @updatedAt
+  version   Int            @default(1)
+
+  gig      Gig                 @relation(fields: [gigId], references: [id], onDelete: Cascade)
+  client   User?               @relation("ContractClient", fields: [clientId], references: [id], onDelete: SetNull)
+  review   ContractCrossReview?
+  messages Message[]
+
+  @@index([gigId])
+  @@index([status])
+  @@index([clientId])
+}
+
+model ContractCrossReview {
+  id                 String   @id @default(uuid()) @db.Uuid
+  contractId         String   @unique @db.Uuid
+  clientReview       String?
+  clientSatisfaction Int? // 1..5
+  talentReview       String?
+  talentSatisfaction Int? // 1..5
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  version            Int      @default(1)
+
+  contract Contract @relation(fields: [contractId], references: [id], onDelete: Cascade)
+}
+
+model ChatRoom {
+  id           String   @id @default(uuid()) @db.Uuid
+  name         String
+  gigId        String?  @db.Uuid
+  clientUserId String?  @db.Uuid
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  gig         Gig?                  @relation(fields: [gigId], references: [id], onDelete: SetNull)
+  clientUser  User?                 @relation("ChatRoomClient", fields: [clientUserId], references: [id], onDelete: SetNull)
+  participants ChatRoomParticipant[]
+  messages    Message[]
+
+  @@index([gigId])
+}
+
+model ChatRoomParticipant {
+  roomId String   @db.Uuid
+  userId String   @db.Uuid
+  room   ChatRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  user   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([roomId, userId])
+  @@index([userId])
+}
+
+model Message {
+  id         String   @id @default(uuid()) @db.Uuid
+  messageId  String   @unique @db.Uuid // client dedupe key (default uuid)
+  roomId     String   @db.Uuid
+  senderId   String   @db.Uuid
+  contractId String?  @db.Uuid
+  content    String   @db.VarChar(10000)
+  attachment String?
+  createdAt  DateTime @default(now())
+
+  room     ChatRoom  @relation(fields: [roomId], references: [id], onDelete: Cascade)
+  sender   User      @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  contract Contract? @relation(fields: [contractId], references: [id], onDelete: SetNull)
+
+  @@index([roomId, createdAt])
+  @@index([senderId])
+}
+
+model RefreshToken {
+  id            String    @id @default(uuid()) @db.Uuid
+  tokenHash     String    @unique
+  userId        String    @db.Uuid
+  familyId      String    @db.Uuid
+  expiresAt     DateTime
+  rotatedFromId String?
+  replacedById  String?
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model TotpCredential {
+  id              String    @id @default(uuid()) @db.Uuid
+  userId          String    @unique @db.Uuid
+  secretEncrypted String
+  confirmed       Boolean   @default(false)
+  failedAttempts  Int       @default(0)
+  lockedUntil     DateTime?
+  createdAt       DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model RecoveryCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  codeHash  String
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}
+
+model IdempotencyKey {
+  id           String   @id @default(uuid()) @db.Uuid
+  keyHash      String   @unique
+  userId       String   @db.Uuid
+  operation    String // e.g. contracts.create / chat.message.send
+  requestHash  String
+  statusCode   Int?
+  responseBody String?
+  expiresAt    DateTime
+  createdAt    DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([userId])
+}

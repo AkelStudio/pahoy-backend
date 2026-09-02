@@ -73,7 +73,7 @@ pahoy-backend/
 
 ## 5. Data model (Prisma / Postgres)
 
-Single Prisma schema in `packages/db`. UUID PKs, `created_at`/`updated_at` on all. Enums: `ContractStatus { Propuesta, Activo, Concluido, Confirmado, Disputa, Cancelado }`, `PriceType { Fijo, Horas }`, `Proficiency { 1..5 }`, `YearsExperience { 0,1,3,5,7 }`.
+Single Prisma schema in `packages/db`. UUID PKs, `created_at`/`updated_at` on all. Enums: `ContractStatus { Proposal, Active, Concluded, Confirmed, Dispute, Canceled }`, `PriceType { Fixed, Hourly }`, `Proficiency { 1..5 }`, `YearsExperience { 0,1,3,5,7 }`. **All enum values and schema properties are English** (decision recorded in `AGENTS.md`).
 
 | Model | Key fields / notes |
 |---|---|

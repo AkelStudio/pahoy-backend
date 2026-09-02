@@ -2,7 +2,7 @@
 
 Location-aware freelancing marketplace backend written on **Node.js 24 + TypeScript** as a modular monolith + Socket.IO gateway, following a **Spec-Driven Development (SDD)** lifecycle.
 
-> **Status:** specification phase complete (requirements, design, tasks approved). Implementation pending (tasks T01–T27 in `tasks.md`) — the stack and layout below are the target per the approved design.
+> **Status:** implementation in progress (SDD phase 1–2 complete and approved). T01–T03 landed: pnpm monorepo scaffold, `@pahoy/config` (Zod env), `@pahoy/db` (Prisma 7 schema + PostGIS migration + seed). The stack and layout below are the target per the approved design.
 
 ## Documentation / source of truth
 
@@ -56,9 +56,18 @@ pahoy-backend/
 - Do not commit secrets or `.env` files — sensitive values come from environment variables (`.env.example` documents expected keys).
 - Contract per design: `/v1` routes, camelCase JSON, no trailing slashes, standard error/pagination envelopes, OCC via `ETag`/`If-Match`, idempotency keys, `Decimal` money serialized as a string.
 
-## Setup (planned)
+## Setup
 
-`infra/docker-compose.yml` will provide PostGIS, Redis, MinIO, `api`, `gateway`, and a `migrate` service (`prisma migrate deploy` + `prisma db seed`). Copy `.env.example` to `.env` and run `docker compose up` once infra (T24) lands.
+`infra/docker-compose.yml` (T24) will provide PostGIS, Redis, MinIO, `api`, `gateway`, and an API `migrate` service (`prisma migrate deploy` + `prisma db seed`). Copy `.env.example` to `.env` to configure the required keys.
+
+Until infra lands, the DB package is run directly:
+
+```bash
+# from packages/db, with DATABASE_URL pointing at a PostGIS instance
+pnpm db:generate   # generate the Prisma client (into src/generated, git-ignored)
+pnpm db:migrate    # prisma migrate dev — apply migrations
+pnpm db:seed       # prisma db seed — reserved anonymous user
+```
 
 ## License
 
