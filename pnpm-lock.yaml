@@ -118,9 +118,6 @@ importers:
 
   packages/shared:
     dependencies:
-      '@prisma/client':
-        specifier: ^7.10.0
-        version: 7.10.0(prisma@7.10.0(@types/react@19.2.18)(react-dom@19.2.8(react@19.2.8))(react@19.2.8)(typescript@5.9.3))(typescript@5.9.3)
       zod:
         specifier: ^3.25.76
         version: 3.25.76

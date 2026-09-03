@@ -1,9 +1,10 @@
 /**
  * @pahoy/shared public surface: errors + mappers, pagination, constants, enums,
- * and shared response types.
+ * shared response types, and OCC helpers.
  */
 export * as errors from "./errors/index.js";
 export * as pagination from "./pagination/index.js";
+export * as occ from "./occ/index.js";
 export * from "./constants.js";
 export * from "./enums.js";
 export * from "./types.js";
