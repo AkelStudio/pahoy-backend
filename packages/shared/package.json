@@ -6,6 +6,7 @@
   "exports": {
     "./errors": "./src/errors/index.ts",
     "./occ": "./src/occ/index.ts",
+    "./idempotency": "./src/idempotency/index.ts",
     "./pagination": "./src/pagination/index.ts",
     "./schemas": "./src/schemas/index.ts",
     "./openapi": "./src/openapi/index.ts",
