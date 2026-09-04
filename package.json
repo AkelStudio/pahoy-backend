@@ -12,7 +12,8 @@
     "build": "turbo run build",
     "lint": "pnpm -r lint",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r test"
+    "test": "pnpm -r test",
+    "openapi": "pnpm --filter @pahoy/shared openapi"
   },
   "devDependencies": {
     "@eslint/js": "^9.0.0",
