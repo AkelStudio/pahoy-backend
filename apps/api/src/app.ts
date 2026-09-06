@@ -7,6 +7,7 @@ import { logger } from "./logger.js";
 import { requestIdMiddleware } from "./middleware/request-id.js";
 import { errorMiddleware } from "./middleware/error.js";
 import { createHealthRouter, type HealthProbe } from "./routes/health.js";
+import { createAuthRouter } from "./routes/auth.js";
 import { NotFound } from "@pahoy/shared";
 
 export interface CreateAppOptions {
@@ -56,6 +57,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   // --- Versioned routes ---
   const v1 = express.Router();
   v1.use("/health", createHealthRouter(options.probes ?? []));
+  v1.use("/auth", createAuthRouter());
   app.use("/v1", v1);
 
   // --- 404 for unknown routes incl. trailing-slash variants (NFR-2) ---

@@ -21,3 +21,4 @@ allowBuilds:
   esbuild: true
   prisma: true
   "@prisma/engines": true
+  argon2: true

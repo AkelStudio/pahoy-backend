@@ -7,6 +7,8 @@ declare global {
       requestId?: string;
       /** Authenticated user id set by auth middleware (T09+). */
       userId?: string;
+      /** Authenticated username set by auth middleware (T09+). */
+      username?: string;
     }
   }
 }

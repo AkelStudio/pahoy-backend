@@ -1,0 +1,82 @@
+import { createHash, randomBytes } from "node:crypto";
+import jsonwebtoken, { type SignOptions } from "jsonwebtoken";
+import { config } from "@pahoy/config";
+
+const { sign, verify } = jsonwebtoken;
+
+export interface AccessTokenPayload {
+  sub: string; // user id
+  username: string;
+  /** JWT type discriminator: "access" | "temp". */
+  typ: "access" | "temp";
+}
+
+export interface TokenPair {
+  accessToken: string;
+  refreshToken: string;
+}
+
+/** Hex sha-256 (used to store refresh tokens hashed at rest, §F-AUTH-3). */
+export function sha256Hex(input: string): string {
+  return createHash("sha256").update(input).digest("hex");
+}
+
+/** Generate an opaque unguessable refresh token (random 48 bytes). */
+export function generateRefreshToken(): string {
+  return randomBytes(48).toString("base64url");
+}
+
+/**
+ * Sign an access token (design §5.1/5.2): sub=userId, ~15m TTL.
+ * `typ` distinguishes access from the short-lived temp (TOTP) token.
+ */
+export function signAccessToken(userId: string, username: string, typ: "access" | "temp" = "access"): string {
+  return sign({ sub: userId, username, typ }, config.JWT_SECRET, {
+    expiresIn: config.JWT_ACCESS_TTL as SignOptions["expiresIn"],
+    issuer: "pahoy-api",
+  });
+}
+
+/**
+ * Verify an access token; returns the payload or null when invalid/expired.
+ * Used by auth middleware + TOTP verify.
+ */
+export function verifyAccessToken(token: string): AccessTokenPayload | null {
+  try {
+    const decoded = verify(token, config.JWT_SECRET, { issuer: "pahoy-api" });
+    if (typeof decoded === "string" || !decoded.sub || !decoded.typ) return null;
+    return {
+      sub: String(decoded.sub),
+      username: String(decoded.username ?? ""),
+      typ: decoded.typ,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Build a token pair: generates a raw refresh + its hash, returns both along with the access token. */
+export function issueTokenPair(userId: string, username: string): TokenPair & { rawRefresh: string; refreshHash: string } {
+  const rawRefresh = generateRefreshToken();
+  return {
+    accessToken: signAccessToken(userId, username),
+    refreshToken: rawRefresh,
+    rawRefresh,
+    refreshHash: sha256Hex(rawRefresh),
+  };
+}
+
+/** Compute the persisted refresh hash for a presented raw refresh token. */
+export function hashRefreshToken(rawRefresh: string): string {
+  return sha256Hex(rawRefresh);
+}
+
+/** Duration string mapped to ms for TTL checks (e.g. refresh expiry). */
+export function ttlToMs(ttl: string): number {
+  const m = /^(\d+)([smhd])$/.exec(ttl);
+  if (!m) throw new Error(`invalid TTL: ${ttl}`);
+  const n = Number(m[1]);
+  const unit = m[2] as "s" | "m" | "h" | "d";
+  const mult = { s: 1, m: 60, h: 3600, d: 86400 }[unit];
+  return n * mult * 1000;
+}
