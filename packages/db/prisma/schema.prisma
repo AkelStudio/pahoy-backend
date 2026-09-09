@@ -218,6 +218,10 @@ model RefreshToken {
   rotatedFromId String?
   replacedById  String?
   revokedAt     DateTime?
+  // True once reuse is detected on the family (design §5.3): ALL members —
+  // including future ones (replacements) — are permanently dead. Set on every
+  // family row at revocation time so any member's presentation → 401.
+  familyRevoked Boolean   @default(false)
   createdAt     DateTime  @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)

@@ -33,6 +33,7 @@ Greenfield rewrite of the PaHoy freelancing marketplace backend from Django/DRF 
 - **Collections:** `{ data, meta }` envelope; page-number for lists, `afterId` cursor for chat messages.
 - **Health:** `/v1/health/live` + `/v1/health/ready`.
 - Fixed legacy typo: `gig_secong_img` → `gigSecondImg`.
+- **Migrations:** do NOT create/generate migrations during intermediate tasks. `schema.prisma` evolves freely as tasks land; ALL migrations (a single comprehensive set) are generated only at the **last task (T27)**. Dev DB schema changes made mid-implementation may be applied directly for local testing but must never be shipped as migration files until T27.
 
 ## Open questions to close during implementation
 

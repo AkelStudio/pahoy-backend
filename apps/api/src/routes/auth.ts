@@ -1,7 +1,13 @@
 import { Router } from "express";
-import { registerRequestSchema, loginRequestSchema } from "@pahoy/shared/schemas";
+import {
+  registerRequestSchema,
+  loginRequestSchema,
+  refreshRequestSchema,
+  logoutRequestSchema,
+} from "@pahoy/shared/schemas";
 import { fromZodError } from "@pahoy/shared";
 import { register, login, getUser } from "../auth/service.js";
+import { rotateRefreshToken, revokeRefreshToken } from "../auth/session.js";
 import { requireAuth } from "../middleware/auth.js";
 
 export function createAuthRouter(): Router {
@@ -36,6 +42,30 @@ export function createAuthRouter(): Router {
     try {
       const user = await getUser(req.userId!);
       res.json(user);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** POST /v1/auth/refresh → rotated { accessToken, refreshToken, user } (design §5.3). */
+  router.post("/refresh", async (req, res, next) => {
+    try {
+      const parsed = refreshRequestSchema.safeParse(req.body);
+      if (!parsed.success) throw fromZodError(parsed.error);
+      const result = await rotateRefreshToken(parsed.data.refreshToken);
+      res.json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** POST /v1/auth/logout → revoke the refresh token, 204. */
+  router.post("/logout", async (req, res, next) => {
+    try {
+      const parsed = logoutRequestSchema.safeParse(req.body);
+      if (!parsed.success) throw fromZodError(parsed.error);
+      await revokeRefreshToken(parsed.data.refreshToken);
+      res.status(204).end();
     } catch (err) {
       next(err);
     }

@@ -14,6 +14,7 @@ export interface TokenPairAndUser {
 }
 
 export type LoginResult = TokenPairAndUser | { requires2fa: true; tempToken: string };
+export type { UserResponse } from "./user-response.js";
 
 /**
  * Register flow (design §5.1): hash password (argon2id), then in ONE
