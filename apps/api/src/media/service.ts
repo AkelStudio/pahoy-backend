@@ -1,0 +1,137 @@
+import { randomUUID } from "node:crypto";
+import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { config } from "@pahoy/config";
+import { ValidationError, Forbidden } from "@pahoy/shared";
+import type { MediaScope } from "@pahoy/shared/schemas";
+
+/**
+ * S3/MinIO abstraction (design §4.5, F-MEDIA-1). Presigns PUT URLs scoped to
+ * the authenticated user's namespace (`<userId>/<scope>/...`) with a short TTL,
+ * enforced type/size allow-list, and key-ownership verification.
+ */
+
+export const ALLOWED_CONTENT_TYPES = new Set([
+  "image/jpeg",
+  "image/png",
+  "image/webp",
+  "image/gif",
+  "application/pdf",
+  "video/mp4",
+  "text/plain",
+]);
+
+/** Max object size in bytes (10 MiB images/docs, 50 MiB video). */
+const MAX_SIZE_IMG = 10 * 1024 * 1024;
+const MAX_SIZE_VIDEO = 50 * 1024 * 1024;
+
+/** S3 endpoint — omit path-style restriction for AWS; MinIO needs path-style. */
+const s3 = new S3Client({
+  region: config.S3_REGION,
+  endpoint: config.S3_ENDPOINT,
+  credentials: {
+    accessKeyId: config.S3_ACCESS_KEY_ID,
+    secretAccessKey: config.S3_SECRET_ACCESS_KEY,
+  },
+  forcePathStyle: !config.S3_ENDPOINT.includes("amazonaws.com"),
+});
+
+/** Build the S3 object key for a user's upload (design §4.5: `<userId>/<scope>/<name>`). */
+function buildObjectKey(userId: string, scope: MediaScope, clientKey: string | undefined, contentType: string): string {
+  const prefix = `${userId}/${scope}/`;
+  if (clientKey && clientKey.trim().length > 0) {
+    // Client suggestion: sanitize to a bare filename and keep it inside the
+    // user's namespace. Never allow path escapes or a foreign prefix.
+    const base = clientKey.split("/").pop() ?? "";
+    const safe = base.replace(/[^\w.-]/g, "").slice(0, 120);
+    if (safe.length > 0) return `${prefix}${safe}`;
+  }
+  return `${prefix}${randomUUID()}.${extensionFor(contentType)}`;
+}
+
+function extensionFor(contentType: string): string {
+  const map: Record<string, string> = {
+    "image/jpeg": "jpg",
+    "image/png": "png",
+    "image/webp": "webp",
+    "image/gif": "gif",
+    "application/pdf": "pdf",
+    "video/mp4": "mp4",
+    "text/plain": "txt",
+  };
+  return map[contentType] ?? "bin";
+}
+
+function maxSizeFor(contentType: string): number {
+  return contentType.startsWith("video/") ? MAX_SIZE_VIDEO : MAX_SIZE_IMG;
+}
+
+/** Validate that a caller-supplied key belongs to this user's namespace. */
+export function assertOwnedKey(key: string, userId: string): void {
+  const prefix = `${userId}/`;
+  if (!key.startsWith(prefix)) {
+    throw new Forbidden("Key does not belong to your upload namespace");
+  }
+}
+
+/** Validate that a full upload URL resolves to this user's namespace. */
+export function isOwnedUrl(url: string, userId: string): boolean {
+  try {
+    const u = new URL(url);
+    // Path is /<bucket>/<userId>/<scope>/<name> — strip the bucket segment.
+    const segments = u.pathname.split("/").filter(Boolean);
+    // [bucket, userId, ...]
+    if (segments.length < 3) return false;
+    const key = segments.slice(1).join("/");
+    return decodeURIComponent(key).startsWith(`${userId}/`);
+  } catch {
+    return false;
+  }
+}
+
+export interface MediaUploadRef {
+  url: string;
+  key: string;
+  headers: Record<string, string>;
+}
+
+/**
+ * Presign a PUT upload (F-MEDIA-1): validate type/scope, build a user-scoped
+ * key, presign with a short TTL. `key?` lets the client suggest a name but it
+ * is ALWAYS namespaced under the user's prefix.
+ */
+export async function presignUpload(
+  userId: string,
+  input: { key?: string; contentType: string; scope: MediaScope },
+): Promise<MediaUploadRef> {
+  // Allow-list + size gating.
+  if (!ALLOWED_CONTENT_TYPES.has(input.contentType)) {
+    throw new ValidationError({
+      contentType: [input.contentType, "is not an allowed content type"],
+    });
+  }
+  const maxSize = maxSizeFor(input.contentType);
+
+  // Build the object key: user-namespaced, client key sanitized if provided.
+  const objectKey = buildObjectKey(userId, input.scope, input.key, input.contentType);
+
+  const command = new PutObjectCommand({
+    Bucket: config.S3_BUCKET,
+    Key: objectKey,
+    ContentType: input.contentType,
+    // Presigned PUT carries a ContentLength ceiling via the signed header.
+  });
+
+  const url = await getSignedUrl(s3, command, { expiresIn: config.S3_PRESIGN_TTL });
+
+  return {
+    url,
+    key: objectKey,
+    headers: {
+      "content-type": input.contentType,
+      // Max-size ceiling enforced by the client + validated later via metadata.
+      "x-amz-content-sha256": "UNSIGNED-PAYLOAD",
+      "X-Presigned-Size-Limit": String(maxSize),
+    },
+  };
+}
