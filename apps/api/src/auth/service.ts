@@ -4,7 +4,7 @@ import { config } from "@pahoy/config";
 import { prisma } from "@pahoy/db";
 import { Unauthorized, Conflict } from "@pahoy/shared";
 import type { RegisterRequest, LoginRequest } from "@pahoy/shared/schemas";
-import { issueTokenPair, ttlToMs } from "./jwt.js";
+import { issueTokenPair, signAccessToken, ttlToMs } from "./jwt.js";
 import type { UserResponse } from "./user-response.js";
 
 export interface TokenPairAndUser {
@@ -83,7 +83,8 @@ export async function login(input: LoginRequest): Promise<LoginResult> {
 
   const totp = await prisma.totpCredential.findUnique({ where: { userId: user.id } });
   if (totp && totp.confirmed) {
-    return { requires2fa: true, tempToken: "" }; // T12 wires the real tempToken
+    // 2FA interrupt (design §5.2 step 3): single-use temp ~5m token.
+    return { requires2fa: true, tempToken: signAccessToken(user.id, user.username, "temp") };
   }
 
   const tokens = issueTokenPair(user.id, user.username);

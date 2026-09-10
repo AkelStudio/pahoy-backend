@@ -31,6 +31,13 @@ export function generateRefreshToken(): string {
  * `typ` distinguishes access from the short-lived temp (TOTP) token.
  */
 export function signAccessToken(userId: string, username: string, typ: "access" | "temp" = "access"): string {
+  if (typ === "temp") {
+    // Single-use temp token for the 2FA step (design §5.2 step 3, ~5m).
+    return sign({ sub: userId, username, typ }, config.JWT_SECRET, {
+      expiresIn: 300 as SignOptions["expiresIn"],
+      issuer: "pahoy-api",
+    });
+  }
   return sign({ sub: userId, username, typ }, config.JWT_SECRET, {
     expiresIn: config.JWT_ACCESS_TTL as SignOptions["expiresIn"],
     issuer: "pahoy-api",
