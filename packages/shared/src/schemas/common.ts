@@ -98,6 +98,7 @@ export const changeEmailRequestSchema = z.object({
   message: "emails do not match",
   path: ["newEmailConfirm"],
 });
+export type ChangeEmailRequest = z.infer<typeof changeEmailRequestSchema>;
 
 export const changePasswordRequestSchema = z.object({
   currentPassword: passwordSchema,
@@ -107,15 +108,18 @@ export const changePasswordRequestSchema = z.object({
   message: "passwords do not match",
   path: ["newPasswordConfirm"],
 });
+export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
 export const deleteAccountRequestSchema = z.object({
   password: passwordSchema,
 });
+export type DeleteAccountRequest = z.infer<typeof deleteAccountRequestSchema>;
 
 export const updateLocationRequestSchema = z.object({
   latitude: latitudeSchema,
   longitude: longitudeSchema,
 });
+export type UpdateLocationRequest = z.infer<typeof updateLocationRequestSchema>;
 
 export const totpConfirmRequestSchema = z.object({
   code: z.string().trim().min(6).max(8),

@@ -4,10 +4,21 @@ import {
   loginRequestSchema,
   refreshRequestSchema,
   logoutRequestSchema,
+  changeEmailRequestSchema,
+  changePasswordRequestSchema,
+  deleteAccountRequestSchema,
+  updateLocationRequestSchema,
 } from "@pahoy/shared/schemas";
 import { fromZodError } from "@pahoy/shared";
+import { setETag, parseIfMatch } from "@pahoy/shared/occ";
 import { register, login, getUser } from "../auth/service.js";
 import { rotateRefreshToken, revokeRefreshToken } from "../auth/session.js";
+import {
+  changeEmail,
+  changePassword,
+  deleteAccount,
+  updateLocation,
+} from "../auth/account.js";
 import { requireAuth } from "../middleware/auth.js";
 
 export function createAuthRouter(): Router {
@@ -66,6 +77,56 @@ export function createAuthRouter(): Router {
       if (!parsed.success) throw fromZodError(parsed.error);
       await revokeRefreshToken(parsed.data.refreshToken);
       res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** POST /v1/auth/change-email → update the email (OQ-3: no verification email sent). */
+  router.post("/change-email", requireAuth, async (req, res, next) => {
+    try {
+      const parsed = changeEmailRequestSchema.safeParse(req.body);
+      if (!parsed.success) throw fromZodError(parsed.error);
+      const user = await changeEmail(req.userId!, parsed.data);
+      res.json(user);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** POST /v1/auth/change-password → update hash + revoke all refresh tokens. */
+  router.post("/change-password", requireAuth, async (req, res, next) => {
+    try {
+      const parsed = changePasswordRequestSchema.safeParse(req.body);
+      if (!parsed.success) throw fromZodError(parsed.error);
+      await changePassword(req.userId!, parsed.data);
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** POST /v1/auth/delete-account → anonymize (soft-delete), 204. */
+  router.post("/delete-account", requireAuth, async (req, res, next) => {
+    try {
+      const parsed = deleteAccountRequestSchema.safeParse(req.body);
+      if (!parsed.success) throw fromZodError(parsed.error);
+      await deleteAccount(req.userId!, parsed.data);
+      res.status(204).end();
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** PATCH /v1/auth/update-location → OCC-guarded location update (If-Match → ETag). */
+  router.patch("/update-location", requireAuth, async (req, res, next) => {
+    try {
+      const parsed = updateLocationRequestSchema.safeParse(req.body);
+      if (!parsed.success) throw fromZodError(parsed.error);
+      const version = parseIfMatch(req.get("if-match"));
+      const user = await updateLocation(req.userId!, version, parsed.data);
+      res.setHeader("etag", setETag(user.version));
+      res.json(user);
     } catch (err) {
       next(err);
     }
