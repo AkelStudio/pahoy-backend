@@ -46,6 +46,7 @@ export const skillUpdateRequestSchema = z.object({
   message: "no fields to update",
   path: ["(root)"],
 });
+export type SkillUpdateRequest = z.infer<typeof skillUpdateRequestSchema>;
 
 export const skillRetrieveParamsSchema = z.object({
   skillId: uuidSchema,
@@ -97,6 +98,17 @@ export const talentSearchQuerySchema = z.object({
   latitude: z.string().optional(),
   longitude: z.string().optional(),
   radiusMeters: z.string().optional(),
+  page: z.string().optional(),
+  pageSize: z.string().optional(),
+});
+
+/** Skills geo search query (F-SKILL-1): optional point, text, proficiency. */
+export const skillSearchQuerySchema = z.object({
+  latitude: z.string().optional(),
+  longitude: z.string().optional(),
+  radiusMeters: z.string().optional(),
+  text: z.string().optional(),
+  proficiency: z.string().optional(),
   page: z.string().optional(),
   pageSize: z.string().optional(),
 });
