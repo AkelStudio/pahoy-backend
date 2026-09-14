@@ -11,6 +11,7 @@ import { createAuthRouter } from "./routes/auth.js";
 import { createMediaRouter } from "./routes/media.js";
 import { createProfileRouter } from "./routes/profile.js";
 import { createSkillsRouter } from "./routes/skills.js";
+import { createGigsRouter } from "./routes/gigs.js";
 import { NotFound } from "@pahoy/shared";
 
 export interface CreateAppOptions {
@@ -64,6 +65,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   v1.use("/media", createMediaRouter());
   v1.use("/profile", createProfileRouter());
   v1.use("/skills", createSkillsRouter());
+  v1.use("/gigs", createGigsRouter());
   app.use("/v1", v1);
 
   // --- 404 for unknown routes incl. trailing-slash variants (NFR-2) ---

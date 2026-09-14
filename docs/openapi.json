@@ -486,6 +486,7 @@
           },
           "description": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 5000
           },
           "gigFrontImg": {
@@ -523,6 +524,7 @@
         },
         "required": [
           "name",
+          "description",
           "price",
           "priceType"
         ]
@@ -537,6 +539,7 @@
           },
           "description": {
             "type": "string",
+            "minLength": 1,
             "maxLength": 5000
           },
           "gigFrontImg": {
@@ -3600,6 +3603,7 @@
                   },
                   "description": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 5000
                   },
                   "gigFrontImg": {
@@ -3637,6 +3641,7 @@
                 },
                 "required": [
                   "name",
+                  "description",
                   "price",
                   "priceType"
                 ]
@@ -3753,6 +3758,7 @@
                   },
                   "description": {
                     "type": "string",
+                    "minLength": 1,
                     "maxLength": 5000
                   },
                   "gigFrontImg": {

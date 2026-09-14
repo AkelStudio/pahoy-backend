@@ -56,7 +56,7 @@ export const skillRetrieveParamsSchema = z.object({
 
 export const gigCreateRequestSchema = z.object({
   name: z.string().trim().min(1).max(255),
-  description: z.string().max(5000).optional(),
+  description: z.string().min(1).max(5000),
   gigFrontImg: z.string().optional(),
   gigSecondImg: z.string().optional(),
   gigThirdImg: z.string().optional(),
@@ -71,9 +71,20 @@ export const gigUpdateRequestSchema = gigCreateRequestSchema.partial().refine(
   (d) => Object.keys(d).length > 0,
   { message: "no fields to update", path: ["(root)"] },
 );
+export type GigUpdateRequest = z.infer<typeof gigUpdateRequestSchema>;
 
 export const gigRetrieveParamsSchema = z.object({
   gigId: uuidSchema,
+});
+
+/** Gigs geo search query (F-GIG-6): optional point, text, radius, price bounds. */
+export const gigSearchQuerySchema = z.object({
+  latitude: z.string().optional(),
+  longitude: z.string().optional(),
+  radiusMeters: z.string().optional(),
+  text: z.string().optional(),
+  page: z.string().optional(),
+  pageSize: z.string().optional(),
 });
 
 /* --------------------- Reviews (§5.9) --------------------- */
