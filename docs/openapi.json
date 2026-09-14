@@ -361,6 +361,10 @@
           },
           "attachment": {
             "type": "string"
+          },
+          "messageId": {
+            "type": "string",
+            "format": "uuid"
           }
         },
         "required": [
@@ -5438,6 +5442,10 @@
                   },
                   "attachment": {
                     "type": "string"
+                  },
+                  "messageId": {
+                    "type": "string",
+                    "format": "uuid"
                   }
                 },
                 "required": [

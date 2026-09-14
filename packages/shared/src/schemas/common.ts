@@ -166,11 +166,21 @@ export const contractAcceptRequestSchema = z.object({}).passthrough();
 export const chatRoomCreateRequestSchema = z.object({
   gig: uuidSchema,
 });
+export type ChatRoomCreateRequest = z.infer<typeof chatRoomCreateRequestSchema>;
 
 export const chatMessageSendRequestSchema = z.object({
   content: z.string().trim().min(1).max(10000),
   contract: uuidSchema.optional(),
   attachment: z.string().optional(),
+  /** Client dedupe key (F-CHAT-4); defaults to a generated uuid. */
+  messageId: z.string().uuid().optional(),
+});
+export type ChatMessageSendRequest = z.infer<typeof chatMessageSendRequestSchema>;
+
+/** Messages cursor query (F-CHAT-3): `afterId` is the last seen message id. */
+export const chatMessagesQuerySchema = z.object({
+  afterId: z.string().uuid().optional(),
+  pageSize: z.string().optional(),
 });
 
 /* --------------------- Media (§5.4) --------------------- */

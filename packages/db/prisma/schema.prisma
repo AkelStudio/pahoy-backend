@@ -178,6 +178,9 @@ model ChatRoom {
   participants ChatRoomParticipant[]
   messages    Message[]
 
+  // Single room per Gig+client pair (F-CHAT-2). Migration is generated at T27;
+  // applied directly to the dev DB meanwhile.
+  @@unique([gigId, clientUserId])
   @@index([gigId])
 }
 
