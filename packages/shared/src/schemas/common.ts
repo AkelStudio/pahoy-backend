@@ -150,12 +150,14 @@ export const contractCreateRequestSchema = z.object({
   price: priceSchema.optional(),
   priceType: priceTypeSchema.optional(),
 });
+export type ContractCreateRequest = z.infer<typeof contractCreateRequestSchema>;
 
 export const contractUpdateRequestSchema = z.object({
   status: contractStatusSchema.optional(),
   price: priceSchema.optional(),
   priceType: priceTypeSchema.optional(),
 });
+export type ContractUpdateRequest = z.infer<typeof contractUpdateRequestSchema>;
 
 export const contractAcceptRequestSchema = z.object({}).passthrough();
 
