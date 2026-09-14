@@ -12,6 +12,7 @@ import {
   createContract,
   updateContract,
   deleteContract,
+  acceptContract,
   type ContractListFilters,
 } from "../contracts/service.js";
 import { requireAuth } from "../middleware/auth.js";
@@ -87,6 +88,21 @@ export function createContractsRouter(): Router {
       const contract = await updateContract(req.userId!, idParsed.data, version, bodyParsed.data);
       res.setHeader("etag", setETag(contract.version));
       res.json(contract);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  /** PATCH /v1/contracts/accept/:contractId — atomic claim, OCC + Idempotency-Key (F-CTR-6). */
+  router.patch("/accept/:contractId", requireAuth, async (req, res, next) => {
+    try {
+      const idParsed = uuidSchema.safeParse(req.params.contractId);
+      if (!idParsed.success) throw fromZodError(idParsed.error);
+      const version = parseIfMatch(req.get("if-match"));
+      const idempotencyKey = str(req.get(HEADERS.idempotencyKey));
+      const result = await acceptContract(req.userId!, idParsed.data, version, idempotencyKey);
+      res.setHeader("etag", setETag(result.body.version));
+      res.status(result.statusCode).json(result.body);
     } catch (err) {
       next(err);
     }

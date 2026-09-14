@@ -353,4 +353,94 @@ export async function deleteContract(
   }
 }
 
+export interface AcceptContractResult {
+  statusCode: number;
+  body: ContractResponse;
+}
+
+/**
+ * F-CTR-6 / design §5.5: accept a Proposal (concurrency-safe). The current user
+ * becomes the client and status → Active, guarded by BOTH the version and the
+ * `status: Proposal, clientId: null` state predicate so exactly one client can
+ * ever claim it. On success, a `ContractCrossReview` lifecycle record is created.
+ */
+export async function acceptContract(
+  userId: string,
+  contractId: string,
+  version: number,
+  idempotencyKey?: string,
+): Promise<AcceptContractResult> {
+  const run = async (): Promise<AcceptContractResult> => {
+    const contract = await prisma.contract.findUnique({
+      where: { id: contractId },
+      include: { gig: { select: { talent: { select: { profile: { select: { userId: true } } } } } } },
+    });
+    if (!contract) throw new NotFound("Contract not found");
+
+    // A talent cannot accept their own gig's contract as client (F-CTR-6).
+    if (contract.gig.talent.profile.userId === userId) {
+      throw new Forbidden("A talent cannot accept their own gig's contract");
+    }
+
+    // The claim and the lifecycle record must succeed or fail together: the
+    // contract cannot become Active without its ContractCrossReview (§5.5).
+    // Throwing inside the transaction rolls back the state change.
+    const updated = await prisma.$transaction(async (tx) => {
+      // Atomic conditional claim (design §5.5 step 3).
+      const result = await tx.contract.updateMany({
+        where: { id: contractId, version, status: "Proposal", clientId: null },
+        data: { clientId: userId, status: "Active", version: { increment: 1 } },
+      });
+
+      if (result.count === 0) {
+        const current = await tx.contract.findUnique({ where: { id: contractId } });
+        if (!current) throw new NotFound("Contract not found");
+        // Distinguish: stale version → 412; already claimed/transitioned → 409.
+        if (current.version !== version) throw new PreconditionFailed(current.version);
+        throw new Conflict("Contract is no longer open for acceptance");
+      }
+
+      // Lifecycle signal (design §5.5 step 5) — same transaction as the claim.
+      try {
+        await tx.contractCrossReview.create({ data: { contractId } });
+      } catch (err) {
+        if (
+          err &&
+          typeof err === "object" &&
+          "code" in err &&
+          (err as { code?: string }).code === "P2002"
+        ) {
+          // Review already exists (inconsistent prior state) → roll back + 409.
+          throw new Conflict("Contract already accepted");
+        }
+        throw err;
+      }
+
+      const row = await tx.contract.findUnique({ where: { id: contractId } });
+      if (!row) throw new NotFound("Contract not found");
+      return row;
+    });
+
+    return { statusCode: 200, body: serialize(updated) };
+  };
+
+  if (!idempotencyKey) {
+    return run();
+  }
+
+  const result = await executeIdempotent({
+    key: idempotencyKey,
+    userId,
+    operation: "contracts.accept",
+    requestHash: computeRequestHash({ contractId }),
+    adapter: prismaIdempotencyAdapter,
+    run: async () => {
+      const r = await run();
+      return { statusCode: r.statusCode, body: r.body };
+    },
+  });
+
+  return { statusCode: result.statusCode, body: result.body as ContractResponse };
+}
+
 export { serialize as serializeContract, accessFilter as contractAccessFilter };
