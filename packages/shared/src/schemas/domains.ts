@@ -98,6 +98,7 @@ export const reviewUpdateRequestSchema = z.object({
   message: "no fields to update",
   path: ["(root)"],
 });
+export type ReviewUpdateRequest = z.infer<typeof reviewUpdateRequestSchema>;
 
 export const reviewRetrieveParamsSchema = z.object({
   reviewId: uuidSchema,
