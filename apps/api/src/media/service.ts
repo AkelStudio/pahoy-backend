@@ -25,15 +25,22 @@ export const ALLOWED_CONTENT_TYPES = new Set([
 const MAX_SIZE_IMG = 10 * 1024 * 1024;
 const MAX_SIZE_VIDEO = 50 * 1024 * 1024;
 
-/** S3 endpoint — omit path-style restriction for AWS; MinIO needs path-style. */
+/**
+ * Presigned URLs are consumed by external clients, so they must be signed for
+ * the **public** endpoint (ADR 0009), not the internal one the server would use
+ * for its own S3 calls. Falls back to `S3_ENDPOINT` when unset (local/CI).
+ */
+const presignEndpoint = config.S3_PUBLIC_ENDPOINT ?? config.S3_ENDPOINT;
+
+/** S3 client for presigning — omit path-style restriction for AWS; MinIO needs path-style. */
 const s3 = new S3Client({
   region: config.S3_REGION,
-  endpoint: config.S3_ENDPOINT,
+  endpoint: presignEndpoint,
   credentials: {
     accessKeyId: config.S3_ACCESS_KEY_ID,
     secretAccessKey: config.S3_SECRET_ACCESS_KEY,
   },
-  forcePathStyle: !config.S3_ENDPOINT.includes("amazonaws.com"),
+  forcePathStyle: !presignEndpoint.includes("amazonaws.com"),
 });
 
 /** Build the S3 object key for a user's upload (design §4.5: `<userId>/<scope>/<name>`). */

@@ -47,6 +47,11 @@ export const envSchema = z.object({
 
   // S3 / MinIO
   S3_ENDPOINT: z.string().min(1).default("http://localhost:9000"),
+  // Address clients use to reach S3/MinIO. Presigned URLs are signed for this
+  // host, which may differ from the internal `S3_ENDPOINT` (e.g. in compose the
+  // server uses `http://minio:9000` while browsers need `http://localhost:9000`).
+  // Falls back to `S3_ENDPOINT` when unset.
+  S3_PUBLIC_ENDPOINT: z.string().min(1).optional(),
   S3_BUCKET: z.string().min(1).default("pahoy"),
   S3_REGION: z.string().min(1).default("us-east-1"),
   S3_ACCESS_KEY_ID: z.string().min(1).default("minioadmin"),

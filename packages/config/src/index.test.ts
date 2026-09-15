@@ -81,6 +81,7 @@ describe("defaults", () => {
     expect(cfg.REFRESH_GRACE_SECONDS).toBe(30);
     expect(cfg.TOTP_ISSUER).toBe("PaHoy");
     expect(cfg.S3_ENDPOINT).toBe("http://localhost:9000");
+    expect(cfg.S3_PUBLIC_ENDPOINT).toBeUndefined(); // falls back to S3_ENDPOINT at use sites (ADR 0009)
     expect(cfg.S3_BUCKET).toBe("pahoy");
     expect(cfg.S3_REGION).toBe("us-east-1");
     expect(cfg.S3_PRESIGN_TTL).toBe(900);
@@ -90,6 +91,14 @@ describe("defaults", () => {
     expect(cfg.RATE_LIMIT_GENERAL_MAX).toBe(600);
     expect(cfg.IDEMPOTENCY_TTL).toBe(86_400);
     expect(cfg.PAGE_SIZE).toBe(20);
+  });
+
+  it("preserves an explicit S3_PUBLIC_ENDPOINT (ADR 0009)", () => {
+    const res = validate(withDefaults({ S3_PUBLIC_ENDPOINT: "https://files.example.com" }));
+    expect(res.success).toBe(true);
+    const cfg = (res as { success: true; data: Config }).data;
+    expect(cfg.S3_PUBLIC_ENDPOINT).toBe("https://files.example.com");
+    expect(cfg.S3_ENDPOINT).toBe("http://localhost:9000");
   });
 
   it("parses CORS_ORIGINS as a comma-separated list", () => {

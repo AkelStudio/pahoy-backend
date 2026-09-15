@@ -95,25 +95,26 @@ pnpm --filter @pahoy/db db:seed       # reserved anonymous replacement user
 All configuration is validated at boot by `@pahoy/config` (fail-fast). Copy
 `.env.example` → `.env` and fill the required values:
 
-| Variable                                       | Required | Default                  | Notes                                     |
-| ---------------------------------------------- | -------- | ------------------------ | ----------------------------------------- |
-| `NODE_ENV`                                     | no       | `development`            | `development` \| `test` \| `production`   |
-| `PORT`                                         | no       | `4000`                   | API port                                  |
-| `GATEWAY_PORT`                                 | no       | `4001`                   | Socket.IO gateway port                    |
-| `LOG_LEVEL`                                    | no       | `info`                   | pino level                                |
-| `DATABASE_URL`                                 | **yes**  | —                        | Postgres/PostGIS connection string        |
-| `REDIS_URL`                                    | no       | `redis://localhost:6379` | Redis                                     |
-| `JWT_SECRET`                                   | **yes**  | —                        | ≥ 32 chars                                |
-| `JWT_ACCESS_TTL`                               | no       | `15m`                    | access token lifetime                     |
-| `JWT_REFRESH_TTL`                              | no       | `7d`                     | refresh token lifetime                    |
-| `REFRESH_GRACE_SECONDS`                        | no       | `30`                     | concurrent-refresh grace window           |
-| `TOTP_ISSUER`                                  | no       | `PaHoy`                  | otpauth issuer label                      |
-| `TOTP_ENCRYPTION_KEY`                          | **yes**  | —                        | ≥ 32 chars (AES-256 key for TOTP secrets) |
-| `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION`      | no       | MinIO dev defaults       | presigned uploads                         |
-| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`    | no       | `minioadmin`             | dev                                       |
-| `S3_PRESIGN_TTL`                               | no       | `900`                    | presign TTL (seconds)                     |
-| `CORS_ORIGINS`                                 | no       | `*`                      | comma-separated allow-list                |
-| `RATE_LIMIT_*`, `IDEMPOTENCY_TTL`, `PAGE_SIZE` | no       | sensible defaults        | see `.env.example`                        |
+| Variable                                       | Required | Default                     | Notes                                                                    |
+| ---------------------------------------------- | -------- | --------------------------- | ------------------------------------------------------------------------ |
+| `NODE_ENV`                                     | no       | `development`               | `development` \| `test` \| `production`                                  |
+| `PORT`                                         | no       | `4000`                      | API port                                                                 |
+| `GATEWAY_PORT`                                 | no       | `4001`                      | Socket.IO gateway port                                                   |
+| `LOG_LEVEL`                                    | no       | `info`                      | pino level                                                               |
+| `DATABASE_URL`                                 | **yes**  | —                           | Postgres/PostGIS connection string                                       |
+| `REDIS_URL`                                    | no       | `redis://localhost:6379`    | Redis                                                                    |
+| `JWT_SECRET`                                   | **yes**  | —                           | ≥ 32 chars                                                               |
+| `JWT_ACCESS_TTL`                               | no       | `15m`                       | access token lifetime                                                    |
+| `JWT_REFRESH_TTL`                              | no       | `7d`                        | refresh token lifetime                                                   |
+| `REFRESH_GRACE_SECONDS`                        | no       | `30`                        | concurrent-refresh grace window                                          |
+| `TOTP_ISSUER`                                  | no       | `PaHoy`                     | otpauth issuer label                                                     |
+| `TOTP_ENCRYPTION_KEY`                          | **yes**  | —                           | ≥ 32 chars (AES-256 key for TOTP secrets)                                |
+| `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION`      | no       | MinIO dev defaults          | server-side S3 (bucket ops)                                              |
+| `S3_PUBLIC_ENDPOINT`                           | no       | falls back to `S3_ENDPOINT` | host **signed into presigned URLs**; must be client-reachable (ADR 0009) |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`    | no       | `minioadmin`                | dev                                                                      |
+| `S3_PRESIGN_TTL`                               | no       | `900`                       | presign TTL (seconds)                                                    |
+| `CORS_ORIGINS`                                 | no       | `*`                         | comma-separated allow-list                                               |
+| `RATE_LIMIT_*`, `IDEMPOTENCY_TTL`, `PAGE_SIZE` | no       | sensible defaults           | see `.env.example`                                                       |
 
 ## API contract at a glance
 

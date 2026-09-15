@@ -351,6 +351,12 @@ Allowed types: `image/jpeg|png|webp|gif`, `application/pdf`, `video/mp4`,
 `text/plain` (disallowed → **422**). Server-generated keys are always scoped to
 your user namespace; do not invent keys.
 
+> **Presign host:** the `url` is signed for the backend's **public** S3 endpoint
+> (`S3_PUBLIC_ENDPOINT`), which may differ from the API host — e.g. in local
+> compose the API is on `http://localhost:8080` while presigned URLs point at
+> `http://localhost:9000` (MinIO). Just `PUT` to the returned `url` as-is; never
+> rewrite its host, or the signature will not match.
+
 ---
 
 ## 9. Domain endpoints quick reference

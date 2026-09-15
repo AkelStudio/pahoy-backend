@@ -60,6 +60,10 @@ describe("POST /v1/media/presign", () => {
     });
     expect(res.body.url).toContain("X-Amz-Signature");
     expect(res.body.key.startsWith(`${userId}/profile/`)).toBe(true);
+    // ADR 0009: signed for the PUBLIC endpoint (S3_PUBLIC_ENDPOINT), not the
+    // internal one (set to an unreachable host in the test env).
+    expect(res.body.url.startsWith("http://localhost:9000/")).toBe(true);
+    expect(res.body.url).not.toContain("internal-minio.invalid");
   });
 
   it("presigned URL works against MinIO (PUT succeeds)", async () => {

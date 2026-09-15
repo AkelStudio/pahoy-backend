@@ -76,6 +76,24 @@ services:
       postgis:
         condition: service_healthy
 
+  # One-shot: ensure the S3 bucket exists before the API serves uploads.
+  minio-init:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    command: pnpm --filter @pahoy/api s3:create-bucket
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret-at-least-32-chars}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-change-me-to-another-long-random-secret-32-chars}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pahoy}:${POSTGRES_PASSWORD:-pahoy}@postgis:5432/${POSTGRES_DB:-pahoy}?schema=public
+      S3_ENDPOINT: http://minio:9000
+      S3_BUCKET: ${S3_BUCKET:-pahoy}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-minioadmin}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+    depends_on:
+      minio:
+        condition: service_healthy
+
   api:
     build:
       context: ..
@@ -88,6 +106,9 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret-at-least-32-chars}
       TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-change-me-to-another-long-random-secret-32-chars}
       S3_ENDPOINT: http://minio:9000
+      # Signed into presigned URLs, so it must be reachable by the client
+      # (browser / mobile), not the internal compose network name.
+      S3_PUBLIC_ENDPOINT: ${S3_PUBLIC_ENDPOINT:-http://localhost:9000}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       - "4000:4000"
@@ -97,6 +118,8 @@ services:
       redis:
         condition: service_healthy
       migrate:
+        condition: service_completed_successfully
+      minio-init:
         condition: service_completed_successfully
     healthcheck:
       test:
