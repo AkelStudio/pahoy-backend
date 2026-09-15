@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "../app.js";
 import { prisma } from "@pahoy/db";
 import { defaultProbes } from "../routes/probes.js";
+import { expectNoInternalFields } from "../test/response-hygiene.js";
 
 const app = createApp({ probes: defaultProbes() });
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -86,6 +87,7 @@ describe("POST /v1/contracts/create", () => {
       priceType: "Fixed",
       version: 1,
     });
+    expectNoInternalFields(res.body);
   });
 
   it("defaults price from the gig but honors an explicit override", async () => {
@@ -142,6 +144,7 @@ describe("GET /v1/contracts/list (filters + enrichment)", () => {
     // clientId is null for a fresh proposal → talent's counterparty is null.
     expect(item.counterpartyName).toBeNull();
     expect(item.counterpartyVerified).toBeNull();
+    expectNoInternalFields(res.body);
   });
 
   it("filters by status", async () => {
@@ -176,6 +179,7 @@ describe("GET /v1/contracts/retrieve/:contractId — access control", () => {
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(contract1);
     expect(res.headers.etag).toBe("v1");
+    expectNoInternalFields(res.body);
   });
 
   it("403 for an outsider", async () => {

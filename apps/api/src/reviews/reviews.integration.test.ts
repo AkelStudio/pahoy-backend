@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "../app.js";
 import { prisma } from "@pahoy/db";
 import { defaultProbes } from "../routes/probes.js";
+import { expectNoInternalFields } from "../test/response-hygiene.js";
 
 const app = createApp({ probes: defaultProbes() });
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -92,6 +93,7 @@ describe("GET /v1/reviews/retrieve/:reviewId", () => {
       version: 1,
     });
     expect(res.headers.etag).toBe("v1");
+    expectNoInternalFields(res.body);
   });
 
   it("404 for an unknown review", async () => {
@@ -116,6 +118,7 @@ describe("PATCH /v1/reviews/update/:reviewId — side scoping", () => {
       talentReview: null, // talent side untouched
       version: reviewVersion + 1,
     });
+    expectNoInternalFields(res.body);
     reviewVersion += 1;
   });
 
@@ -142,6 +145,7 @@ describe("PATCH /v1/reviews/update/:reviewId — side scoping", () => {
       talentSatisfaction: 4,
       version: reviewVersion + 1,
     });
+    expectNoInternalFields(res.body);
     reviewVersion += 1;
   });
 
@@ -209,6 +213,7 @@ describe("GET /v1/reviews/my-reviews (filters)", () => {
       .set("Authorization", `Bearer ${client.accessToken}`);
     expect(res.status).toBe(200);
     expect(res.body.data.map((r: { id: string }) => r.id)).toContain(reviewId);
+    expectNoInternalFields(res.body);
   });
 
   it("talent sees the review too", async () => {

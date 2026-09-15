@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "../app.js";
 import { prisma } from "@pahoy/db";
 import { defaultProbes } from "../routes/probes.js";
+import { expectNoInternalFields } from "../test/response-hygiene.js";
 
 const app = createApp({ probes: defaultProbes() });
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -66,6 +67,7 @@ describe("GET /v1/profile/retrieve (F-PROF-1)", () => {
     });
     expect(res.headers.etag).toBe("v1");
     expect(res.body).not.toHaveProperty("passwordHash");
+    expectNoInternalFields(res.body);
   });
 
   it("requires auth", async () => {
@@ -111,6 +113,7 @@ describe("PATCH /v1/profile/update (F-PROF-2)", () => {
       gigCount: 0,
     });
     expect(res.headers.etag).toBe(`v${version + 1}`);
+    expectNoInternalFields(res.body);
   });
 
   it("allows subsequent partial updates (bio) without re-onboarding", async () => {

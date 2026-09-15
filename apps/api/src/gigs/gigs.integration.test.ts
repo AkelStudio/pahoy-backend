@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "../app.js";
 import { prisma } from "@pahoy/db";
 import { defaultProbes } from "../routes/probes.js";
+import { expectNoInternalFields } from "../test/response-hygiene.js";
 
 const app = createApp({ probes: defaultProbes() });
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -73,6 +74,7 @@ describe("POST /v1/gigs/create", () => {
       tags: ["design", "branding"],
       version: 1,
     });
+    expectNoInternalFields(res.body);
     gigId = res.body.id;
     gigVersion = 1;
   });
@@ -124,6 +126,7 @@ describe("GET /v1/gigs/retrieve/:gigId (+ talentInfo)", () => {
     });
     expect(res.body.talentInfo.location).toEqual([-99.1332, 19.4326]); // [lon, lat]
     expect(res.headers.etag).toBe("v1");
+    expectNoInternalFields(res.body);
   });
 
   it("404 for unknown gig", async () => {
@@ -143,6 +146,7 @@ describe("GET /v1/gigs/list + my-gigs", () => {
       .set("Authorization", `Bearer ${owner.accessToken}`);
     expect(res.status).toBe(200);
     expect(res.body.data.map((g: { id: string }) => g.id)).toContain(gigId);
+    expectNoInternalFields(res.body);
   });
 
   it("my-gigs returns own gigs and filters by isActive", async () => {
@@ -208,6 +212,7 @@ describe("GET /v1/gigs/search (active-only geo)", () => {
     expect(res.status).toBe(200);
     expect(res.body.data.map((g: { id: string }) => g.id)).toContain(gigId);
     expect(res.body.data.every((g: { isActive: boolean }) => g.isActive === true)).toBe(true);
+    expectNoInternalFields(res.body);
   });
 
   it("excludes inactive gigs from search", async () => {

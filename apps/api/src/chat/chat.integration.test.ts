@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "../app.js";
 import { prisma } from "@pahoy/db";
 import { defaultProbes } from "../routes/probes.js";
+import { expectNoInternalFields } from "../test/response-hygiene.js";
 
 const app = createApp({ probes: defaultProbes() });
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -101,6 +102,7 @@ describe("POST /v1/chat/rooms/create", () => {
       .send({ gig: gigId });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ gigId, clientUserId: client.userId, isActive: true });
+    expectNoInternalFields(res.body);
     roomId = res.body.id;
 
     const participants = await prisma.chatRoomParticipant.findMany({ where: { roomId } });
@@ -143,6 +145,7 @@ describe("GET /v1/chat/rooms", () => {
       .set("Authorization", `Bearer ${client.accessToken}`);
     expect(asClient.status).toBe(200);
     expect(asClient.body.data.map((r: { id: string }) => r.id)).toContain(roomId);
+    expectNoInternalFields(asClient.body);
 
     const asTalent = await request(app)
       .get("/v1/chat/rooms")
@@ -167,6 +170,7 @@ describe("POST /v1/chat/rooms/:roomId/messages", () => {
       content: "hello",
       contractId: null,
     });
+    expectNoInternalFields(res.body);
   });
 
   it("validates content length → 422", async () => {
@@ -240,6 +244,7 @@ describe("GET /v1/chat/rooms/:roomId/messages (afterId cursor)", () => {
     expect(page1.body.data[0].content).toBe("m3");
     expect(page1.body.data[1].content).toBe("m2");
     expect(page1.body.meta.nextCursor).toBe(sent[1]);
+    expectNoInternalFields(page1.body);
 
     // Page 2 (afterId) → the remaining oldest message, cursor null.
     const page2 = await request(app)
@@ -249,6 +254,7 @@ describe("GET /v1/chat/rooms/:roomId/messages (afterId cursor)", () => {
     expect(page2.body.data).toHaveLength(1);
     expect(page2.body.data[0].content).toBe("m1");
     expect(page2.body.meta.nextCursor).toBeNull();
+    expectNoInternalFields(page2.body);
   });
 
   it("403 for a non-participant", async () => {

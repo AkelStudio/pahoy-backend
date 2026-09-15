@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "../app.js";
 import { prisma, buildDistanceQuery } from "@pahoy/db";
 import { defaultProbes } from "../routes/probes.js";
+import { expectNoInternalFields } from "../test/response-hygiene.js";
 
 const app = createApp({ probes: defaultProbes() });
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -96,6 +97,8 @@ describe("GET /v1/talents/search", () => {
     expect(nearItem.location).toEqual([-99.1332, 19.4336]);
     expect(Array.isArray(nearItem.skills)).toBe(true);
     expect(nearItem.gigCount).toBe(0);
+    // Nested items (skills + location) must not leak internals either.
+    expectNoInternalFields(res.body);
   });
 
   it("honors explicit coordinates (override) — searching near the far talent ranks it first", async () => {

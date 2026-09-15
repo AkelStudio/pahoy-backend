@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "../app.js";
 import { prisma } from "@pahoy/db";
 import { defaultProbes } from "../routes/probes.js";
+import { expectNoInternalFields } from "../test/response-hygiene.js";
 
 const app = createApp({ probes: defaultProbes() });
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -90,6 +91,7 @@ describe("PATCH /v1/contracts/accept/:contractId", () => {
       version: 2,
     });
     expect(res.headers.etag).toBe("v2");
+    expectNoInternalFields(res.body);
 
     const review = await prisma.contractCrossReview.findUnique({ where: { contractId } });
     expect(review).not.toBeNull();

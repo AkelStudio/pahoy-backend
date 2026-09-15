@@ -4,6 +4,7 @@ import speakeasy from "speakeasy";
 import { createApp } from "../app.js";
 import { prisma } from "@pahoy/db";
 import { defaultProbes } from "../routes/probes.js";
+import { expectExactKeys, expectNoInternalFields } from "../test/response-hygiene.js";
 
 /**
  * Regression guard: auth responses must expose ONLY the client-facing fields.
@@ -17,21 +18,6 @@ const emails: string[] = [];
 
 const AUTH_RESPONSE_KEYS = ["accessToken", "refreshToken", "user"];
 const USER_KEYS = ["createdAt", "email", "id", "isActive", "isStaff", "location", "username", "version"];
-const INTERNAL_KEYS = [
-  "rawRefresh",
-  "refreshHash",
-  "tokenHash",
-  "passwordHash",
-  "isAnonymous",
-  "secretEncrypted",
-];
-
-function expectNoInternalFields(body: unknown): void {
-  const json = JSON.stringify(body);
-  for (const key of INTERNAL_KEYS) {
-    expect(json).not.toContain(key);
-  }
-}
 
 async function register(prefix: string) {
   const email = `${prefix}-${uniq()}${emails.length}@example.com`;
@@ -75,26 +61,26 @@ describe("auth response shapes (no internal field leaks)", () => {
   });
 
   it("register returns exactly { accessToken, refreshToken, user }", () => {
-    expect(Object.keys(account.body).sort()).toEqual(AUTH_RESPONSE_KEYS);
+    expectExactKeys(account.body, AUTH_RESPONSE_KEYS);
     expectNoInternalFields(account.body);
   });
 
   it("login (no 2FA) returns exactly { accessToken, refreshToken, user }", async () => {
     const res = await request(app).post("/v1/auth/login").send({ email: account.email, password });
     expect(res.status).toBe(200);
-    expect(Object.keys(res.body).sort()).toEqual(AUTH_RESPONSE_KEYS);
+    expectExactKeys(res.body, AUTH_RESPONSE_KEYS);
     expectNoInternalFields(res.body);
   });
 
   it("refresh returns exactly { accessToken, refreshToken, user }", async () => {
     const res = await request(app).post("/v1/auth/refresh").send({ refreshToken: account.refreshToken });
     expect(res.status).toBe(200);
-    expect(Object.keys(res.body).sort()).toEqual(AUTH_RESPONSE_KEYS);
+    expectExactKeys(res.body, AUTH_RESPONSE_KEYS);
     expectNoInternalFields(res.body);
   });
 
   it("the user object exposes only public fields", () => {
-    expect(Object.keys(account.body.user as object).sort()).toEqual(USER_KEYS);
+    expectExactKeys(account.body.user, USER_KEYS);
   });
 });
 
@@ -123,7 +109,7 @@ describe("2FA verify response shape", () => {
         code: speakeasy.totp({ secret, encoding: "base32" }),
       });
     expect(res.status).toBe(200);
-    expect(Object.keys(res.body).sort()).toEqual(AUTH_RESPONSE_KEYS);
+    expectExactKeys(res.body, AUTH_RESPONSE_KEYS);
     expectNoInternalFields(res.body);
   });
 });

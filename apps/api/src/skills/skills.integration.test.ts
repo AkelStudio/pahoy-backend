@@ -3,6 +3,7 @@ import request from "supertest";
 import { createApp } from "../app.js";
 import { prisma } from "@pahoy/db";
 import { defaultProbes } from "../routes/probes.js";
+import { expectNoInternalFields } from "../test/response-hygiene.js";
 
 const app = createApp({ probes: defaultProbes() });
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -66,6 +67,7 @@ describe("POST /v1/skills/create", () => {
       years: 3,
       version: 1,
     });
+    expectNoInternalFields(res.body);
     skillId = res.body.id;
     skillVersion = 1;
   });
@@ -102,6 +104,7 @@ describe("GET /v1/skills/my-skills + list + retrieve", () => {
       data: [{ id: skillId, name: "PostgreSQL" }],
       meta: { page: 1, total: 1, totalPages: 1 },
     });
+    expectNoInternalFields(res.body);
   });
 
   it("list?talent= returns skills for a talent", async () => {
@@ -119,6 +122,7 @@ describe("GET /v1/skills/my-skills + list + retrieve", () => {
     expect(res.status).toBe(200);
     expect(res.body.id).toBe(skillId);
     expect(res.headers.etag).toBe("v1");
+    expectNoInternalFields(res.body);
   });
 });
 

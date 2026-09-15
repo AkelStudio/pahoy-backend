@@ -4,6 +4,7 @@ import { createApp } from "../app.js";
 import { prisma } from "@pahoy/db";
 import { defaultProbes } from "../routes/probes.js";
 import { assertOwnedKey, isOwnedUrl } from "./service.js";
+import { expectNoInternalFields } from "../test/response-hygiene.js";
 
 const app = createApp({ probes: defaultProbes() });
 const uniq = () => `${Date.now()}${Math.floor(Math.random() * 1000)}`;
@@ -64,6 +65,7 @@ describe("POST /v1/media/presign", () => {
     // internal one (set to an unreachable host in the test env).
     expect(res.body.url.startsWith("http://localhost:9000/")).toBe(true);
     expect(res.body.url).not.toContain("internal-minio.invalid");
+    expectNoInternalFields(res.body);
   });
 
   it("presigned URL works against MinIO (PUT succeeds)", async () => {
