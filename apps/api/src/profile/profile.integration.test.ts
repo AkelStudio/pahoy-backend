@@ -153,3 +153,30 @@ describe("PATCH /v1/profile/update (F-PROF-2)", () => {
     expect(res.body.profilePic).toBe(`${userId}/profile/pic.png`);
   });
 });
+describe("PATCH /v1/profile/update — concurrent edits (OCC)", () => {
+  it("two concurrent edits with the same If-Match → exactly one 200, one 412", async () => {
+    const { version } = await profileVersion();
+
+    const [a, b] = await Promise.all([
+      request(app)
+        .patch("/v1/profile/update")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .set("If-Match", String(version))
+        .send({ bio: "edit-a" }),
+      request(app)
+        .patch("/v1/profile/update")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .set("If-Match", String(version))
+        .send({ bio: "edit-b" }),
+    ]);
+
+    const statuses = [a.status, b.status].sort((x, y) => x - y);
+    expect(statuses.filter((s) => s === 200)).toHaveLength(1);
+    expect(statuses).toContain(412);
+
+    // Only one edit was applied; version advanced exactly once.
+    const after = await prisma.profile.findUniqueOrThrow({ where: { userId } });
+    expect(after.version).toBe(version + 1);
+    expect(["edit-a", "edit-b"]).toContain(after.bio);
+  });
+});
