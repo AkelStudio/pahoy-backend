@@ -183,6 +183,24 @@ export const chatMessagesQuerySchema = z.object({
   pageSize: z.string().optional(),
 });
 
+/**
+ * Socket.IO `message:send` payload (design §6): same validations as REST but
+ * with the socket field name `contractId`.
+ */
+export const socketMessageSendSchema = z.object({
+  messageId: z.string().uuid(),
+  roomId: z.string().uuid(),
+  content: z.string().trim().min(1).max(10000),
+  contractId: z.string().uuid().optional(),
+  attachment: z.string().optional(),
+});
+export type SocketMessageSend = z.infer<typeof socketMessageSendSchema>;
+
+/** Socket.IO `room:join`/`room:leave` payload. */
+export const socketRoomPayloadSchema = z.object({
+  roomId: z.string().uuid(),
+});
+
 /* --------------------- Media (§5.4) --------------------- */
 
 export const mediaPresignRequestSchema = z.object({

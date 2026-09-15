@@ -1,8 +1,8 @@
-import { randomUUID } from "node:crypto";
-import { prisma } from "@pahoy/db";
-import { NotFound, Forbidden, Conflict, ValidationError } from "@pahoy/shared";
+import { prisma, prismaChatStore } from "@pahoy/db";
+import { NotFound, Forbidden } from "@pahoy/shared";
 import { buildPageResult, buildCursorResult, normalizePage, type PageResult, type CursorResult } from "@pahoy/shared/pagination";
 import { executeIdempotent, computeRequestHash } from "@pahoy/shared/idempotency";
+import { sendChatMessage } from "@pahoy/shared/chat";
 import { prismaIdempotencyAdapter } from "../idempotency/prisma-adapter.js";
 import type { ChatMessageSendRequest } from "@pahoy/shared/schemas";
 
@@ -16,6 +16,7 @@ export interface ChatRoomResponse {
   updatedAt: string;
 }
 
+/** Public message shape (matches the shared `StoredChatMessage`). */
 export interface MessageResponse {
   id: string;
   roomId: string;
@@ -220,9 +221,9 @@ export interface SendMessageResult {
 }
 
 /**
- * F-CHAT-4: send a message. Sender is server-derived; `contract` must belong to
- * the room's gig; `messageId` dedupes (a repeated id returns the stored message
- * without inserting). Participants only; `Idempotency-Key` supported.
+ * F-CHAT-4: send a message. Delegates to the shared `sendChatMessage` core so
+ * the REST and Socket.IO paths share identical validations (participant-only,
+ * `contract` ∈ room's gig, `messageId` dedupe). `Idempotency-Key` supported.
  */
 export async function sendMessage(
   userId: string,
@@ -231,48 +232,14 @@ export async function sendMessage(
   idempotencyKey?: string,
 ): Promise<SendMessageResult> {
   const run = async (): Promise<SendMessageResult> => {
-    await requireParticipant(userId, roomId);
-
-    const room = await prisma.chatRoom.findUnique({ where: { id: roomId }, select: { gigId: true } });
-    if (!room) throw new NotFound("Room not found");
-
-    // The contract (if any) must belong to the room's gig (F-CHAT-4).
-    if (input.contract) {
-      const contract = await prisma.contract.findUnique({
-        where: { id: input.contract },
-        select: { gigId: true },
-      });
-      if (!contract || contract.gigId !== room.gigId) {
-        throw new ValidationError({ contract: ["must belong to the room's gig"] });
-      }
-    }
-
-    const messageId = input.messageId ?? randomUUID();
-
-    // messageId dedupe (F-CHAT-4 AC): never double-insert.
-    const existing = await prisma.message.findUnique({
-      where: { messageId },
-      include: { sender: { select: { username: true } } },
+    const { replayed, message } = await sendChatMessage(prismaChatStore, userId, {
+      messageId: input.messageId,
+      roomId,
+      content: input.content,
+      contract: input.contract,
+      attachment: input.attachment,
     });
-    if (existing) {
-      if (existing.roomId !== roomId) {
-        throw new Conflict("messageId already used in another room");
-      }
-      return { statusCode: 200, body: serializeMessage(existing) };
-    }
-
-    const created = await prisma.message.create({
-      data: {
-        messageId,
-        roomId,
-        senderId: userId,
-        contractId: input.contract ?? null,
-        content: input.content,
-        attachment: input.attachment ?? null,
-      },
-      include: { sender: { select: { username: true } } },
-    });
-    return { statusCode: 201, body: serializeMessage(created) };
+    return { statusCode: replayed ? 200 : 201, body: message };
   };
 
   if (!idempotencyKey) return run();

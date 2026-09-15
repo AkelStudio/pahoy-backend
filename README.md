@@ -2,7 +2,7 @@
 
 Location-aware freelancing marketplace backend written on **Node.js 24 + TypeScript** as a modular monolith + Socket.IO gateway, following a **Spec-Driven Development (SDD)** lifecycle.
 
-> **Status:** implementation in progress (SDD phase 1–2 complete and approved). T01–T22 landed: monorepo scaffold, `@pahoy/config`, `@pahoy/db` (Prisma 7 schema + PostGIS + geospatial `searchByDistance` helper), `@pahoy/shared` (errors, pagination, OCC, schemas + OpenAPI, idempotency), `apps/api` (health + full auth incl. TOTP, media, profiles, skills, gigs, contracts, reviews, talents, chat), and `apps/gateway` (Socket.IO JWT handshake + room membership + Redis adapter). The stack and layout below are the target per the approved design.
+> **Status:** implementation in progress (SDD phase 1–2 complete and approved). T01–T23 landed: monorepo scaffold, `@pahoy/config`, `@pahoy/db` (Prisma 7 schema + PostGIS + geo helper + chat store), `@pahoy/shared` (errors, pagination, OCC, schemas + OpenAPI, idempotency, chat core), `apps/api` (health + full auth incl. TOTP, media, profiles, skills, gigs, contracts, reviews, talents, chat), and `apps/gateway` (Socket.IO JWT handshake, room membership, messages + typing + presence, Redis adapter). The stack and layout below are the target per the approved design.
 
 ## Documentation / source of truth
 
