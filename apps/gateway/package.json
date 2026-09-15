@@ -11,9 +11,20 @@
     "test": "vitest run"
   },
   "devDependencies": {
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.0.0",
     "eslint": "^9.0.0",
+    "socket.io-client": "^4.8.3",
     "typescript": "^5.5.0",
     "vitest": "^3.0.0"
+  },
+  "dependencies": {
+    "@pahoy/config": "workspace:*",
+    "@pahoy/db": "workspace:*",
+    "@pahoy/shared": "workspace:*",
+    "@socket.io/redis-adapter": "^8.3.0",
+    "ioredis": "^6.0.0",
+    "jsonwebtoken": "^9.0.3",
+    "socket.io": "^4.8.3"
   }
 }
