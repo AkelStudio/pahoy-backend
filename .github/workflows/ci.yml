@@ -60,6 +60,11 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # Must precede lint/typecheck: the Prisma client is git-ignored, so a fresh
+      # checkout has no `packages/db/src/generated` and `tsc` fails with TS2307.
+      - name: Prisma generate
+        run: pnpm --filter @pahoy/db db:generate
+
       # MinIO requires the `server /data` command. A GitHub Actions `services:`
       # entry cannot express a container command (@see options are docker-create
       # flags and the image is appended last, so `server` would be read as the
@@ -84,9 +89,6 @@ jobs:
 
       - name: Typecheck
         run: pnpm -r typecheck
-
-      - name: Prisma generate
-        run: pnpm --filter @pahoy/db db:generate
 
       - name: Apply migrations
         run: pnpm --filter @pahoy/db exec prisma migrate deploy
