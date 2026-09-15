@@ -1,4 +1,4 @@
--- CreateExtension (design §2.2 / §2.4)
+-- CreateExtension (design §2.2 / §2.4): needed before CITEXT / geometry columns.
 CREATE EXTENSION IF NOT EXISTS postgis;
 CREATE EXTENSION IF NOT EXISTS citext;
 
@@ -172,6 +172,7 @@ CREATE TABLE "RefreshToken" (
     "rotatedFromId" TEXT,
     "replacedById" TEXT,
     "revokedAt" TIMESTAMP(3),
+    "familyRevoked" BOOLEAN NOT NULL DEFAULT false,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "RefreshToken_pkey" PRIMARY KEY ("id")
@@ -259,6 +260,9 @@ CREATE UNIQUE INDEX "ContractCrossReview_contractId_key" ON "ContractCrossReview
 CREATE INDEX "ChatRoom_gigId_idx" ON "ChatRoom"("gigId");
 
 -- CreateIndex
+CREATE UNIQUE INDEX "ChatRoom_gigId_clientUserId_key" ON "ChatRoom"("gigId", "clientUserId");
+
+-- CreateIndex
 CREATE INDEX "ChatRoomParticipant_userId_idx" ON "ChatRoomParticipant"("userId");
 
 -- CreateIndex
@@ -287,13 +291,6 @@ CREATE UNIQUE INDEX "IdempotencyKey_keyHash_key" ON "IdempotencyKey"("keyHash");
 
 -- CreateIndex
 CREATE INDEX "IdempotencyKey_userId_idx" ON "IdempotencyKey"("userId");
-
--- AddForeignKey
--- Post-migration SQL (design §2.4): belt-and-braces unique index on
--- lower(email) on top of the citext column. Raw SQL (expression index — not
--- declarable in schema.prisma, unlike the GiST index on location which Prisma
--- 7 supports natively).
-CREATE UNIQUE INDEX uq_user_email_lower ON "User" (lower(email::text));
 
 -- AddForeignKey
 ALTER TABLE "Profile" ADD CONSTRAINT "Profile_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -351,3 +348,7 @@ ALTER TABLE "RecoveryCode" ADD CONSTRAINT "RecoveryCode_userId_fkey" FOREIGN KEY
 
 -- AddForeignKey
 ALTER TABLE "IdempotencyKey" ADD CONSTRAINT "IdempotencyKey_userId_fkey" FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Post-migration SQL (design §2.4): belt-and-braces unique index on lower(email)
+-- on top of the citext column. Prisma cannot declare an expression index.
+CREATE UNIQUE INDEX "uq_user_email_lower" ON "User" (lower(email::text));

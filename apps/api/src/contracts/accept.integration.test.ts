@@ -17,12 +17,14 @@ const emails: string[] = [];
 async function register(prefix: string): Promise<Account> {
   const email = `${prefix}-${uniq()}@example.com`;
   emails.push(email);
-  const res = await request(app).post("/v1/auth/register").send({
-    username: `${prefix}-${uniq()}`,
-    email,
-    password,
-    passwordConfirm: password,
-  });
+  const res = await request(app)
+    .post("/v1/auth/register")
+    .send({
+      username: `${prefix}-${uniq()}`,
+      email,
+      password,
+      passwordConfirm: password,
+    });
   expect(res.status).toBe(201);
   return { accessToken: res.body.accessToken, userId: res.body.user.id, email };
 }
@@ -142,10 +144,7 @@ describe("PATCH /v1/contracts/accept/:contractId — concurrency", () => {
     const gig = await createGig();
     const contractId = await createProposal(gig);
 
-    const [a, b] = await Promise.all([
-      accept(clientA, contractId, "1"),
-      accept(clientB, contractId, "1"),
-    ]);
+    const [a, b] = await Promise.all([accept(clientA, contractId, "1"), accept(clientB, contractId, "1")]);
 
     const statuses = [a.status, b.status].sort();
     expect(statuses.filter((s) => s === 200)).toHaveLength(1);

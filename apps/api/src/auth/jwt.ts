@@ -63,7 +63,10 @@ export function verifyAccessToken(token: string): AccessTokenPayload | null {
 }
 
 /** Build a token pair: generates a raw refresh + its hash, returns both along with the access token. */
-export function issueTokenPair(userId: string, username: string): TokenPair & { rawRefresh: string; refreshHash: string } {
+export function issueTokenPair(
+  userId: string,
+  username: string,
+): TokenPair & { rawRefresh: string; refreshHash: string } {
   const rawRefresh = generateRefreshToken();
   return {
     accessToken: signAccessToken(userId, username),

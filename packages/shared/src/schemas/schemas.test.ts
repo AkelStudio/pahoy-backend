@@ -143,7 +143,10 @@ describe("enums are English", () => {
 
 describe("domain schemas reject snake_case / wrong types", () => {
   it("contract create requires gig UUID", () => {
-    const ok = contractCreateRequestSchema.safeParse({ gig: "1c6c9f31-2b47-4c4e-9f1e-1234567890ab", price: "100.00" });
+    const ok = contractCreateRequestSchema.safeParse({
+      gig: "1c6c9f31-2b47-4c4e-9f1e-1234567890ab",
+      price: "100.00",
+    });
     expect(ok.success).toBe(true);
     const bad = contractCreateRequestSchema.safeParse({ gig_id: "12ab" });
     expect(bad.success).toBe(false);
@@ -176,11 +179,26 @@ describe("domain schemas reject snake_case / wrong types", () => {
   });
 
   it("skill create validates proficiency + years", () => {
-    const ok = skillCreateRequestSchema.safeParse({ name: "Postgres", description: "SQL", proficiency: 4, years: 3 });
+    const ok = skillCreateRequestSchema.safeParse({
+      name: "Postgres",
+      description: "SQL",
+      proficiency: 4,
+      years: 3,
+    });
     expect(ok.success).toBe(true);
-    const badYears = skillCreateRequestSchema.safeParse({ name: "Postgres", description: "SQL", proficiency: 4, years: 2 });
+    const badYears = skillCreateRequestSchema.safeParse({
+      name: "Postgres",
+      description: "SQL",
+      proficiency: 4,
+      years: 2,
+    });
     expect(badYears.success).toBe(false);
-    const badProf = skillCreateRequestSchema.safeParse({ name: "Postgres", description: "SQL", proficiency: 6, years: 3 });
+    const badProf = skillCreateRequestSchema.safeParse({
+      name: "Postgres",
+      description: "SQL",
+      proficiency: 6,
+      years: 3,
+    });
     expect(badProf.success).toBe(false);
   });
 

@@ -1,9 +1,5 @@
 import { Router } from "express";
-import {
-  contractCreateRequestSchema,
-  contractUpdateRequestSchema,
-  uuidSchema,
-} from "@pahoy/shared/schemas";
+import { contractCreateRequestSchema, contractUpdateRequestSchema, uuidSchema } from "@pahoy/shared/schemas";
 import { fromZodError, HEADERS } from "@pahoy/shared";
 import { setETag, parseIfMatch } from "@pahoy/shared/occ";
 import {

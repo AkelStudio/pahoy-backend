@@ -5,6 +5,7 @@ to this backend. It documents every breaking change from the legacy contract,
 the exact request/response shapes, and a phased migration path.
 
 Sources of truth, in order:
+
 1. `docs/openapi.json` — generated from the runtime Zod schemas (exact shapes).
 2. This guide — narrative + migration mapping.
 3. `docs/adr/` — why the contract looks the way it does.
@@ -17,33 +18,34 @@ behind the compose nginx). Socket.IO: **`/socket.io`** on the gateway
 
 ## 1. TL;DR — what breaks vs the legacy client
 
-| Area | Legacy | Now |
-|---|---|---|
-| Path prefix | `/api/...` | `/v1/...` |
-| Trailing slash | required (`/api/gigs/list/`) | **none** (`/v1/gigs/list`) |
-| Path params | `{skill_id}` | `:skillId` (camelCase) |
-| Field names | `snake_case` (`is_active`, `created_at`) | **`camelCase`** (`isActive`, `createdAt`) |
-| Auth header | `Authorization: Token <token>` | **`Authorization: Bearer <accessToken>`** |
-| Login response | `{ token, user }` | `{ accessToken, refreshToken, user }` or `{ requires2fa, tempToken }` |
-| Token endpoints | `/auth/token/obtain\|refresh\|logout/` | **removed** → `/auth/login\|refresh\|logout` |
-| Pagination | `{ count, next, previous, results }` | **`{ data, meta: { page, pageSize, total, totalPages } }`** |
-| Chat messages page | page number | **cursor** `{ data, meta: { nextCursor } }` + `?afterId=` |
-| Errors | `{ detail }` / `{ field: [..] }` | **`{ error: { code, message, details?, currentVersion?, requestId? } }`** |
-| Money | JSON number | **string** (`"1500"`) |
-| Location | GeoJSON `{ type:"Point", coordinates:[lon,lat] }` | **`[longitude, latitude]` tuple** or `null` |
-| Enums | Spanish (`Fijo`, `Activa`) | **English** (`Fixed`, `Active`, `Proposal`, …) |
-| Concurrency | none | **`ETag` + `If-Match`** (428/400/412) |
-| Idempotency | none | **`Idempotency-Key`** on key mutations |
-| Media upload | multipart | **presigned PUT** (`/media/presign`) |
-| 2FA | — | **TOTP** flow (`requires2fa` → `/totp/verify`) |
-| Realtime | — | **Socket.IO** gateway (messages/typing/presence) |
+| Area               | Legacy                                            | Now                                                                       |
+| ------------------ | ------------------------------------------------- | ------------------------------------------------------------------------- |
+| Path prefix        | `/api/...`                                        | `/v1/...`                                                                 |
+| Trailing slash     | required (`/api/gigs/list/`)                      | **none** (`/v1/gigs/list`)                                                |
+| Path params        | `{skill_id}`                                      | `:skillId` (camelCase)                                                    |
+| Field names        | `snake_case` (`is_active`, `created_at`)          | **`camelCase`** (`isActive`, `createdAt`)                                 |
+| Auth header        | `Authorization: Token <token>`                    | **`Authorization: Bearer <accessToken>`**                                 |
+| Login response     | `{ token, user }`                                 | `{ accessToken, refreshToken, user }` or `{ requires2fa, tempToken }`     |
+| Token endpoints    | `/auth/token/obtain\|refresh\|logout/`            | **removed** → `/auth/login\|refresh\|logout`                              |
+| Pagination         | `{ count, next, previous, results }`              | **`{ data, meta: { page, pageSize, total, totalPages } }`**               |
+| Chat messages page | page number                                       | **cursor** `{ data, meta: { nextCursor } }` + `?afterId=`                 |
+| Errors             | `{ detail }` / `{ field: [..] }`                  | **`{ error: { code, message, details?, currentVersion?, requestId? } }`** |
+| Money              | JSON number                                       | **string** (`"1500"`)                                                     |
+| Location           | GeoJSON `{ type:"Point", coordinates:[lon,lat] }` | **`[longitude, latitude]` tuple** or `null`                               |
+| Enums              | Spanish (`Fijo`, `Activa`)                        | **English** (`Fixed`, `Active`, `Proposal`, …)                            |
+| Concurrency        | none                                              | **`ETag` + `If-Match`** (428/400/412)                                     |
+| Idempotency        | none                                              | **`Idempotency-Key`** on key mutations                                    |
+| Media upload       | multipart                                         | **presigned PUT** (`/media/presign`)                                      |
+| 2FA                | —                                                 | **TOTP** flow (`requires2fa` → `/totp/verify`)                            |
+| Realtime           | —                                                 | **Socket.IO** gateway (messages/typing/presence)                          |
 
 Two response-shape removals to plan for:
+
 - **`ChatRoom`** is now minimal (`id, name, gigId, clientUserId, isActive,
-  createdAt, updatedAt`). `participants`, `participant_names`, `last_message`
+createdAt, updatedAt`). `participants`, `participant_names`, `last_message`
   are gone — use presence events / separate calls.
 - **`Contract`** no longer returns `client_username`/`talent_username`. The
-  enriched *list item* returns `counterpartyName`, `counterpartyVerified`,
+  enriched _list item_ returns `counterpartyName`, `counterpartyVerified`,
   `counterpartyProfilePic` instead.
 
 ---
@@ -74,17 +76,17 @@ creates send `Idempotency-Key`. (Sections 6 and 7.)
 }
 ```
 
-| Status | `code` | Meaning / client action |
-|---|---|---|
-| 400 | `BAD_REQUEST` | Malformed request/JSON. Fix the payload. |
-| 401 | `UNAUTHORIZED` | No/expired token. Refresh; if refresh fails, log out. |
-| 403 | `FORBIDDEN` | Authenticated but not allowed (ownership/participant). |
-| 404 | `NOT_FOUND` | Missing resource **or** malformed id. |
-| 409 | `CONFLICT` | Domain conflict: illegal transition, idempotency body mismatch, duplicate. |
-| 412 | `PRECONDITION_FAILED` | Stale `If-Match`. Re-read (`currentVersion`), then retry. |
-| 422 | `VALIDATION_ERROR` | `details` is a `{ field: [messages] }` map. |
-| 428 | `PRECONDITION_REQUIRED` | `If-Match` missing on a write. Send it. |
-| 429 | `RATE_LIMITED` | Back off (auth/TOTP). |
+| Status | `code`                  | Meaning / client action                                                    |
+| ------ | ----------------------- | -------------------------------------------------------------------------- |
+| 400    | `BAD_REQUEST`           | Malformed request/JSON. Fix the payload.                                   |
+| 401    | `UNAUTHORIZED`          | No/expired token. Refresh; if refresh fails, log out.                      |
+| 403    | `FORBIDDEN`             | Authenticated but not allowed (ownership/participant).                     |
+| 404    | `NOT_FOUND`             | Missing resource **or** malformed id.                                      |
+| 409    | `CONFLICT`              | Domain conflict: illegal transition, idempotency body mismatch, duplicate. |
+| 412    | `PRECONDITION_FAILED`   | Stale `If-Match`. Re-read (`currentVersion`), then retry.                  |
+| 422    | `VALIDATION_ERROR`      | `details` is a `{ field: [messages] }` map.                                |
+| 428    | `PRECONDITION_REQUIRED` | `If-Match` missing on a write. Send it.                                    |
+| 429    | `RATE_LIMITED`          | Back off (auth/TOTP).                                                      |
 
 `requestId` should be surfaced in bug reports.
 
@@ -151,17 +153,17 @@ permanently; then clear local tokens.
 
 ### 3.5 Current user & account management
 
-| Method | Path | Notes |
-|---|---|---|
-| GET | `/v1/auth/user` | current `User` |
-| POST | `/v1/auth/change-email` | `{ password, newEmail, newEmailConfirm }` → `User` (409 if taken) |
-| POST | `/v1/auth/change-password` | `{ currentPassword, newPassword, newPasswordConfirm }` → **204**; revokes **all** sessions |
-| POST | `/v1/auth/delete-account` | `{ password }` → **204** (account anonymised) |
-| PATCH | `/v1/auth/update-location` | `{ latitude, longitude }` + `If-Match` → `User` + `ETag` |
-| POST | `/v1/auth/totp/setup` | → `{ secret, otpauthUrl }` |
-| POST | `/v1/auth/totp/confirm` | `{ code }` → `{ recoveryCodes: [...] }` (shown once) |
-| POST | `/v1/auth/totp/disable` | `{ password, code }` |
-| POST | `/v1/auth/totp/recovery` | `{ password }` → new `{ recoveryCodes }` |
+| Method | Path                       | Notes                                                                                      |
+| ------ | -------------------------- | ------------------------------------------------------------------------------------------ |
+| GET    | `/v1/auth/user`            | current `User`                                                                             |
+| POST   | `/v1/auth/change-email`    | `{ password, newEmail, newEmailConfirm }` → `User` (409 if taken)                          |
+| POST   | `/v1/auth/change-password` | `{ currentPassword, newPassword, newPasswordConfirm }` → **204**; revokes **all** sessions |
+| POST   | `/v1/auth/delete-account`  | `{ password }` → **204** (account anonymised)                                              |
+| PATCH  | `/v1/auth/update-location` | `{ latitude, longitude }` + `If-Match` → `User` + `ETag`                                   |
+| POST   | `/v1/auth/totp/setup`      | → `{ secret, otpauthUrl }`                                                                 |
+| POST   | `/v1/auth/totp/confirm`    | `{ code }` → `{ recoveryCodes: [...] }` (shown once)                                       |
+| POST   | `/v1/auth/totp/disable`    | `{ password, code }`                                                                       |
+| POST   | `/v1/auth/totp/recovery`   | `{ password }` → new `{ recoveryCodes }`                                                   |
 
 > After `change-password` the client must log in again (every refresh token is
 > revoked).
@@ -184,11 +186,16 @@ async function refreshAccess(): Promise<void> {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ refreshToken }),
     });
-    if (!res.ok) { accessToken = refreshToken = null; throw new Error("session ended"); }
+    if (!res.ok) {
+      accessToken = refreshToken = null;
+      throw new Error("session ended");
+    }
     const data = await res.json();
     accessToken = data.accessToken;
-    refreshToken = data.refreshToken;      // rotation → always update
-  })().finally(() => { refreshing = null; });
+    refreshToken = data.refreshToken; // rotation → always update
+  })().finally(() => {
+    refreshing = null;
+  });
   return refreshing;
 }
 
@@ -233,22 +240,22 @@ Error and success shapes never mix: `{ data, meta }` **or** `{ error }`.
 
 ## 5. Field & type mapping (legacy → now)
 
-| Legacy field | Now | Notes |
-|---|---|---|
-| `is_active` / `is_staff` / `created_at` / `updated_at` | `isActive` / `isStaff` / `createdAt` / `updatedAt` | camelCase |
-| `price_type` | `priceType` | values `"Fixed"` \| `"Hourly"` |
-| `price` (number) | `price` (**string**) | `"1500"`; parse with a decimal lib if needed |
-| `gig_front_img` / `gig_secong_img` / `gig_third_img` | `gigFrontImg` / `gigSecondImg` / `gigThirdImg` | legacy typo fixed |
-| `talent` (uuid) | `talentId` | |
-| `gig` (uuid) | `gigId` | on contract/message/room |
-| `client` (uuid) | `clientId` | on contract |
-| `sender` (uuid) | `senderId` | on message |
-| `room` (uuid) | `roomId` | on message |
-| `timestamp` | `createdAt` | message |
-| `location` (GeoJSON) | `location: [lon, lat] \| null` | `[longitude, latitude]` |
-| `status` enum `Propuesta/Activo/…` | `Proposal/Active/Concluded/Confirmed/Dispute/Canceled` | English |
-| contract `client_username` / `talent_username` | list item `counterpartyName` (+`counterpartyVerified`, `counterpartyProfilePic`) | retrieval returns the plain contract |
-| `participants` / `participant_names` / `last_message` | **removed** from `ChatRoom` | use `presence:update` / fetch messages |
+| Legacy field                                           | Now                                                                              | Notes                                        |
+| ------------------------------------------------------ | -------------------------------------------------------------------------------- | -------------------------------------------- |
+| `is_active` / `is_staff` / `created_at` / `updated_at` | `isActive` / `isStaff` / `createdAt` / `updatedAt`                               | camelCase                                    |
+| `price_type`                                           | `priceType`                                                                      | values `"Fixed"` \| `"Hourly"`               |
+| `price` (number)                                       | `price` (**string**)                                                             | `"1500"`; parse with a decimal lib if needed |
+| `gig_front_img` / `gig_secong_img` / `gig_third_img`   | `gigFrontImg` / `gigSecondImg` / `gigThirdImg`                                   | legacy typo fixed                            |
+| `talent` (uuid)                                        | `talentId`                                                                       |                                              |
+| `gig` (uuid)                                           | `gigId`                                                                          | on contract/message/room                     |
+| `client` (uuid)                                        | `clientId`                                                                       | on contract                                  |
+| `sender` (uuid)                                        | `senderId`                                                                       | on message                                   |
+| `room` (uuid)                                          | `roomId`                                                                         | on message                                   |
+| `timestamp`                                            | `createdAt`                                                                      | message                                      |
+| `location` (GeoJSON)                                   | `location: [lon, lat] \| null`                                                   | `[longitude, latitude]`                      |
+| `status` enum `Propuesta/Activo/…`                     | `Proposal/Active/Concluded/Confirmed/Dispute/Canceled`                           | English                                      |
+| contract `client_username` / `talent_username`         | list item `counterpartyName` (+`counterpartyVerified`, `counterpartyProfilePic`) | retrieval returns the plain contract         |
+| `participants` / `participant_names` / `last_message`  | **removed** from `ChatRoom`                                                      | use `presence:update` / fetch messages       |
 
 `User` is returned **without** `passwordHash` and **without** `isAnonymous`
 (internal flag). `User` adds `version` (for `/auth/update-location` OCC).
@@ -298,14 +305,18 @@ Generate a fresh UUID per logical action, reuse it only when retrying:
 
 ```ts
 async function createContract(gigId: string) {
-  const key = crypto.randomUUID();                       // per user action
-  const send = () => api("/contracts/create", {
-    method: "POST",
-    headers: { "Idempotency-Key": key },
-    body: JSON.stringify({ gig: gigId }),
-  });
-  try { return await send(); }
-  catch { return await send(); }                          // safe retry: replays
+  const key = crypto.randomUUID(); // per user action
+  const send = () =>
+    api("/contracts/create", {
+      method: "POST",
+      headers: { "Idempotency-Key": key },
+      body: JSON.stringify({ gig: gigId }),
+    });
+  try {
+    return await send();
+  } catch {
+    return await send();
+  } // safe retry: replays
 }
 ```
 
@@ -325,8 +336,11 @@ Legacy used `multipart/form-data`. Now:
 1. `POST /v1/media/presign` `{ contentType, scope }` where
    `scope ∈ { "profile" | "gig" | "message" }` → **200**
    ```json
-   { "url": "https://…", "key": "<userId>/<scope>/<uuid>.png",
-     "headers": { "content-type": "image/png", "…": "…" } }
+   {
+     "url": "https://…",
+     "key": "<userId>/<scope>/<uuid>.png",
+     "headers": { "content-type": "image/png", "…": "…" }
+   }
    ```
 2. `PUT` the file bytes **directly to `url`** with exactly the returned
    `headers` (no `Authorization`).
@@ -344,11 +358,13 @@ your user namespace; do not invent keys.
 All require `Bearer` auth unless noted.
 
 **Profile**
+
 - `GET /v1/profile/retrieve` → Profile + `gigCount`, `version`, `ETag`
 - `PATCH /v1/profile/update` (+`If-Match`) → Profile. First update must include
   `firstName`, `lastName`, `birthDate` (`YYYY-MM-DD`), `documentId` (onboarding).
 
 **Skills**
+
 - `GET /v1/skills/search?latitude=&longitude=&radiusMeters=&text=&proficiency=` (geo)
 - `GET /v1/skills/list?talent=<talentId>`
 - `GET /v1/skills/retrieve/:skillId`
@@ -358,6 +374,7 @@ All require `Bearer` auth unless noted.
 - `GET /v1/skills/my-skills`
 
 **Gigs**
+
 - `GET /v1/gigs/list?talent=<talentId>`
 - `GET /v1/gigs/retrieve/:gigId` → gig + `talentInfo` (`location: [lon,lat]`)
 - `POST /v1/gigs/create` `{ name, description, price, priceType, tags?, … }`
@@ -367,6 +384,7 @@ All require `Bearer` auth unless noted.
 - `GET /v1/gigs/my-gigs?isActive=true|false`
 
 **Contracts**
+
 - `GET /v1/contracts/list?status=&minPrice=&maxPrice=&minCreatedAt=&maxCreatedAt=&minUpdatedAt=&maxUpdatedAt=`
   → enriched items (`gigName`, `gigFrontImage`, `counterpartyName`,
   `counterpartyVerified`, `counterpartyProfilePic`)
@@ -377,6 +395,7 @@ All require `Bearer` auth unless noted.
 - `PATCH /v1/contracts/accept/:contractId` (+`If-Match`, +`Idempotency-Key`) → `Active`
 
 **Reviews** (records are created by the contract lifecycle; there is no create route)
+
 - `GET /v1/reviews/list?gig=<gigId>`
 - `GET /v1/reviews/retrieve/:reviewId`
 - `PATCH /v1/reviews/update/:reviewId` (+`If-Match`) — **only your side**: the
@@ -385,10 +404,12 @@ All require `Bearer` auth unless noted.
 - `GET /v1/reviews/my-reviews?contractId=&minClientSatisfaction=&minTalentSatisfaction=`
 
 **Talents**
+
 - `GET /v1/talents/search?latitude=&longitude=&radiusMeters=&page=&pageSize=`
   → non-anonymous talents, distance-ordered, with `distanceMeters`, `skills`, `gigCount`
 
 **Chat (REST)**
+
 - `GET /v1/chat/rooms`
 - `POST /v1/chat/rooms/create` `{ gig }` (+`Idempotency-Key`) — one room per
   Gig+client pair; repeat ⇒ `200` with the same room; a talent cannot create a
@@ -408,10 +429,12 @@ Connect to the **gateway** (not the API) with the **access token**:
 ```ts
 import { io } from "socket.io-client";
 const socket = io("http://localhost:4001", {
-  auth: { token: accessToken },        // required; invalid/expired → connect_error
+  auth: { token: accessToken }, // required; invalid/expired → connect_error
   transports: ["websocket"],
 });
-socket.on("connect_error", () => { /* refresh over REST, then reconnect */ });
+socket.on("connect_error", () => {
+  /* refresh over REST, then reconnect */
+});
 ```
 
 Handshake rejects: missing token, invalid/expired token, and `temp` 2FA tokens.
@@ -419,13 +442,13 @@ Refresh only over REST, then reconnect.
 
 **Events (client → server, with ack callback):**
 
-| Event | Payload | Ack |
-|---|---|---|
-| `room:join` | `{ roomId }` | `{ ok: true, room }` / `{ ok:false, error }` |
-| `room:leave` | `{ roomId }` | `{ ok: true }` |
-| `message:send` | `{ messageId, roomId, content, contractId?, attachment? }` | `{ ok, replayed, message }` |
-| `typing:start` | `{ roomId }` | `{ ok }` |
-| `typing:stop` | `{ roomId }` | `{ ok }` |
+| Event          | Payload                                                    | Ack                                          |
+| -------------- | ---------------------------------------------------------- | -------------------------------------------- |
+| `room:join`    | `{ roomId }`                                               | `{ ok: true, room }` / `{ ok:false, error }` |
+| `room:leave`   | `{ roomId }`                                               | `{ ok: true }`                               |
+| `message:send` | `{ messageId, roomId, content, contractId?, attachment? }` | `{ ok, replayed, message }`                  |
+| `typing:start` | `{ roomId }`                                               | `{ ok }`                                     |
+| `typing:stop`  | `{ roomId }`                                               | `{ ok }`                                     |
 
 `message:send` uses the **same validations as REST** (participant-only, content
 1–10000, `contractId` must belong to the room's gig, `messageId` dedupe). Ack
@@ -434,18 +457,20 @@ Refresh only over REST, then reconnect.
 
 **Events (server → client):**
 
-| Event | Payload |
-|---|---|
-| `message:new` | the stored `Message` (`id, roomId, contractId, senderId, senderUsername, content, attachment, createdAt`) |
-| `typing:start` / `typing:stop` | `{ roomId, userId }` (sender excluded) |
-| `presence:update` | `{ roomId, users: string[] }` (broadcast on join/leave/disconnect) |
+| Event                          | Payload                                                                                                   |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `message:new`                  | the stored `Message` (`id, roomId, contractId, senderId, senderUsername, content, attachment, createdAt`) |
+| `typing:start` / `typing:stop` | `{ roomId, userId }` (sender excluded)                                                                    |
+| `presence:update`              | `{ roomId, users: string[] }` (broadcast on join/leave/disconnect)                                        |
 
 ```ts
-socket.emit("room:join", { roomId }, (ack) => { if (!ack.ok) showError(ack.error); });
+socket.emit("room:join", { roomId }, (ack) => {
+  if (!ack.ok) showError(ack.error);
+});
 socket.on("message:new", (m) => appendMessage(m));
-socket.emit("message:send",
-  { messageId: crypto.randomUUID(), roomId, content },
-  (ack) => { if (ack.ok) replaceOptimistic(ack.message); });
+socket.emit("message:send", { messageId: crypto.randomUUID(), roomId, content }, (ack) => {
+  if (ack.ok) replaceOptimistic(ack.message);
+});
 ```
 
 Note: REST and socket sends share the same store — a message sent over REST also

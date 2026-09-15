@@ -12,7 +12,8 @@
     "build": "tsc",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "s3:create-bucket": "tsx scripts/create-bucket.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1128.0",
@@ -39,6 +40,7 @@
     "@types/supertest": "^6.0.2",
     "eslint": "^9.0.0",
     "supertest": "^7.0.0",
+    "tsx": "^4.0.0",
     "typescript": "^5.5.0",
     "vitest": "^3.0.0"
   }

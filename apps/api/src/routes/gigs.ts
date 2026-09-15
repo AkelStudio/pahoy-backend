@@ -7,15 +7,7 @@ import {
 } from "@pahoy/shared/schemas";
 import { fromZodError, NotFound } from "@pahoy/shared";
 import { setETag, parseIfMatch } from "@pahoy/shared/occ";
-import {
-  createGig,
-  myGigs,
-  listGigs,
-  getGig,
-  updateGig,
-  deleteGig,
-  searchGigs,
-} from "../gigs/service.js";
+import { createGig, myGigs, listGigs, getGig, updateGig, deleteGig, searchGigs } from "../gigs/service.js";
 import { requireAuth } from "../middleware/auth.js";
 
 function num(v: unknown): number | undefined {

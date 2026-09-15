@@ -25,7 +25,15 @@ export async function register(input: RegisterRequest): Promise<TokenPairAndUser
   const passwordHash = await hash(input.password);
 
   let created:
-    | { id: string; username: string; email: string; isStaff: boolean; isActive: boolean; createdAt: Date; version: number }
+    | {
+        id: string;
+        username: string;
+        email: string;
+        isStaff: boolean;
+        isActive: boolean;
+        createdAt: Date;
+        version: number;
+      }
     | undefined;
 
   try {
@@ -39,12 +47,7 @@ export async function register(input: RegisterRequest): Promise<TokenPairAndUser
       return user;
     });
   } catch (err) {
-    if (
-      err &&
-      typeof err === "object" &&
-      "code" in err &&
-      (err as { code?: string }).code === "P2002"
-    ) {
+    if (err && typeof err === "object" && "code" in err && (err as { code?: string }).code === "P2002") {
       throw new Conflict("A user with that username or email already exists");
     }
     throw err;

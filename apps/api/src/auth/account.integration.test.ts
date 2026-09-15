@@ -91,11 +91,15 @@ describe("POST /v1/auth/change-password", () => {
     expect(res.status).toBe(204);
 
     // The old refresh token is revoked → can't refresh.
-    const refreshRes = await request(app).post("/v1/auth/refresh").send({ refreshToken: account.refreshToken });
+    const refreshRes = await request(app)
+      .post("/v1/auth/refresh")
+      .send({ refreshToken: account.refreshToken });
     expect(refreshRes.status).toBe(401);
 
     // New password works for login.
-    const loginRes = await request(app).post("/v1/auth/login").send({ email: account.user.email, password: newPassword });
+    const loginRes = await request(app)
+      .post("/v1/auth/login")
+      .send({ email: account.user.email, password: newPassword });
     expect(loginRes.status).toBe(200);
   });
 });

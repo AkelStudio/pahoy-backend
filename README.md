@@ -5,14 +5,13 @@ modular-monolith REST API (Express) plus a Socket.IO realtime gateway, with
 PostgreSQL/PostGIS, Redis, JWT auth (incl. TOTP 2FA), and presigned S3 uploads.
 Built with **Spec-Driven Development**.
 
-> **Status:** implementation in progress (SDD phase 1–2 approved). T01–T26 landed:
-> monorepo scaffold, `@pahoy/config`, `@pahoy/db` (Prisma 7 schema + PostGIS + geo
-> helper + chat store), `@pahoy/shared` (errors, pagination, OCC, schemas +
-> OpenAPI, idempotency, chat core), `apps/api` (health + full auth incl. TOTP,
-> media, profiles, skills, gigs, contracts, reviews, talents, chat),
-> `apps/gateway` (Socket.IO handshake, rooms, messages, typing, presence), infra
-> (Dockerfiles + compose + nginx), consolidated tests, and docs (ADRs + front-end
-> guide). Remaining: T27 (comprehensive migrations + CI pipeline).
+> **Status:** implementation complete (T01–T27). Monorepo scaffold, `@pahoy/config`,
+> `@pahoy/db` (Prisma 7 schema + comprehensive migration + PostGIS + geo helper +
+> chat store), `@pahoy/shared` (errors, pagination, OCC, schemas + OpenAPI,
+> idempotency, chat core), `apps/api` (health + full auth incl. TOTP, media,
+> profiles, skills, gigs, contracts, reviews, talents, chat), `apps/gateway`
+> (Socket.IO handshake, rooms, messages, typing, presence), infra (Dockerfiles +
+> compose + nginx), consolidated tests, docs (ADRs + front-end guide), and CI.
 
 ## Contents
 
@@ -28,17 +27,17 @@ Built with **Spec-Driven Development**.
 
 ## Stack
 
-| Concern | Choice |
-|---|---|
-| Runtime | Node.js 24, TypeScript (strict), ESM |
-| HTTP | Express 4 + Zod validation |
-| Data | PostgreSQL + PostGIS via Prisma ORM 7 (`prisma-client` generator + `@prisma/adapter-pg` driver adapter) |
-| Cache / realtime fan-out | Redis (Socket.IO adapter) |
-| Realtime | Socket.IO gateway (`apps/gateway`) |
-| Auth | JWT access (~15 m) + rotating refresh (~7 d, hashed, family revocation), optional TOTP 2FA |
-| Uploads | S3 presigned PUT (MinIO in dev) |
-| Tests | Vitest + supertest + `socket.io-client` |
-| Packaging | pnpm workspaces + Docker Compose |
+| Concern                  | Choice                                                                                                  |
+| ------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Runtime                  | Node.js 24, TypeScript (strict), ESM                                                                    |
+| HTTP                     | Express 4 + Zod validation                                                                              |
+| Data                     | PostgreSQL + PostGIS via Prisma ORM 7 (`prisma-client` generator + `@prisma/adapter-pg` driver adapter) |
+| Cache / realtime fan-out | Redis (Socket.IO adapter)                                                                               |
+| Realtime                 | Socket.IO gateway (`apps/gateway`)                                                                      |
+| Auth                     | JWT access (~15 m) + rotating refresh (~7 d, hashed, family revocation), optional TOTP 2FA              |
+| Uploads                  | S3 presigned PUT (MinIO in dev)                                                                         |
+| Tests                    | Vitest + supertest + `socket.io-client`                                                                 |
+| Packaging                | pnpm workspaces + Docker Compose                                                                        |
 
 ## Repository layout
 
@@ -78,9 +77,10 @@ docker compose -f infra/docker-compose.yml up --build
 #   minio console → http://localhost:9001
 ```
 
-> ⚠️ The comprehensive migration set is generated at **T27**; until then the
-> `migrate` service applies only the initial migration, so a from-scratch compose
-> run is fully valid only after T27.
+The stack is verified from scratch: the `migrate` service applies the
+comprehensive migration + seed, every service reports healthy, and a
+register → gig → contract → accept → chat smoke passes over both REST (`/v1`) and
+Socket.IO (`/socket.io`).
 
 Or run the DB package directly against a PostGIS instance (`DATABASE_URL` set):
 
@@ -95,25 +95,25 @@ pnpm --filter @pahoy/db db:seed       # reserved anonymous replacement user
 All configuration is validated at boot by `@pahoy/config` (fail-fast). Copy
 `.env.example` → `.env` and fill the required values:
 
-| Variable | Required | Default | Notes |
-|---|---|---|---|
-| `NODE_ENV` | no | `development` | `development` \| `test` \| `production` |
-| `PORT` | no | `4000` | API port |
-| `GATEWAY_PORT` | no | `4001` | Socket.IO gateway port |
-| `LOG_LEVEL` | no | `info` | pino level |
-| `DATABASE_URL` | **yes** | — | Postgres/PostGIS connection string |
-| `REDIS_URL` | no | `redis://localhost:6379` | Redis |
-| `JWT_SECRET` | **yes** | — | ≥ 32 chars |
-| `JWT_ACCESS_TTL` | no | `15m` | access token lifetime |
-| `JWT_REFRESH_TTL` | no | `7d` | refresh token lifetime |
-| `REFRESH_GRACE_SECONDS` | no | `30` | concurrent-refresh grace window |
-| `TOTP_ISSUER` | no | `PaHoy` | otpauth issuer label |
-| `TOTP_ENCRYPTION_KEY` | **yes** | — | ≥ 32 chars (AES-256 key for TOTP secrets) |
-| `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION` | no | MinIO dev defaults | presigned uploads |
-| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | no | `minioadmin` | dev |
-| `S3_PRESIGN_TTL` | no | `900` | presign TTL (seconds) |
-| `CORS_ORIGINS` | no | `*` | comma-separated allow-list |
-| `RATE_LIMIT_*`, `IDEMPOTENCY_TTL`, `PAGE_SIZE` | no | sensible defaults | see `.env.example` |
+| Variable                                       | Required | Default                  | Notes                                     |
+| ---------------------------------------------- | -------- | ------------------------ | ----------------------------------------- |
+| `NODE_ENV`                                     | no       | `development`            | `development` \| `test` \| `production`   |
+| `PORT`                                         | no       | `4000`                   | API port                                  |
+| `GATEWAY_PORT`                                 | no       | `4001`                   | Socket.IO gateway port                    |
+| `LOG_LEVEL`                                    | no       | `info`                   | pino level                                |
+| `DATABASE_URL`                                 | **yes**  | —                        | Postgres/PostGIS connection string        |
+| `REDIS_URL`                                    | no       | `redis://localhost:6379` | Redis                                     |
+| `JWT_SECRET`                                   | **yes**  | —                        | ≥ 32 chars                                |
+| `JWT_ACCESS_TTL`                               | no       | `15m`                    | access token lifetime                     |
+| `JWT_REFRESH_TTL`                              | no       | `7d`                     | refresh token lifetime                    |
+| `REFRESH_GRACE_SECONDS`                        | no       | `30`                     | concurrent-refresh grace window           |
+| `TOTP_ISSUER`                                  | no       | `PaHoy`                  | otpauth issuer label                      |
+| `TOTP_ENCRYPTION_KEY`                          | **yes**  | —                        | ≥ 32 chars (AES-256 key for TOTP secrets) |
+| `S3_ENDPOINT` / `S3_BUCKET` / `S3_REGION`      | no       | MinIO dev defaults       | presigned uploads                         |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY`    | no       | `minioadmin`             | dev                                       |
+| `S3_PRESIGN_TTL`                               | no       | `900`                    | presign TTL (seconds)                     |
+| `CORS_ORIGINS`                                 | no       | `*`                      | comma-separated allow-list                |
+| `RATE_LIMIT_*`, `IDEMPOTENCY_TTL`, `PAGE_SIZE` | no       | sensible defaults        | see `.env.example`                        |
 
 ## API contract at a glance
 
@@ -128,7 +128,7 @@ All configuration is validated at boot by `@pahoy/config` (fail-fast). Copy
   create/message send; chat messages also dedupe on `messageId`.
 - **Money** is a `Decimal(12,2)` serialized as a **string** (e.g. `"1500"`).
 - **Enums** are English (`ContractStatus { Proposal, Active, Concluded, Confirmed,
-  Dispute, Canceled }`, `PriceType { Fixed, Hourly }`).
+Dispute, Canceled }`, `PriceType { Fixed, Hourly }`).
 - The full, generated contract lives in [`docs/openapi.json`](docs/openapi.json).
 
 Endpoint groups: `auth` (+ TOTP), `media`, `profile`, `skills`, `gigs`,
@@ -143,17 +143,41 @@ idempotency replay/`409`, `messageId` dedupe, geospatial ordering +
 `isAnonymous` exclusion with a GiST `EXPLAIN` assertion, gateway handshake + 2-replica
 fan-out, and an end-to-end marketplace scenario.
 
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on pushes to `main` and on pull requests, against
+PostGIS + Redis + MinIO service containers:
+
+1. `pnpm install --frozen-lockfile`
+2. `pnpm -r lint`
+3. `pnpm -r typecheck`
+4. `pnpm --filter @pahoy/db db:generate`
+5. `prisma migrate deploy` + `db seed`
+6. **migration drift gate** — `prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code` (nonzero exit on drift)
+7. `pnpm format:check` (Prettier)
+8. **OpenAPI sync** — `pnpm openapi && git diff --exit-code -- docs/openapi.json`
+9. MinIO bucket bootstrap
+10. `pnpm -r test`
+
+> **Deviation from the task brief:** the brief listed
+> `prisma migrate diff --from-config-datasource --to-config-datasource`, which
+> compares the datasource to itself (always empty). We use the meaningful
+> `--from-config-datasource --to-schema <schema>` form so real drift fails CI.
+
+Each gate rejects on failure (verified: injected drift → exit 2; a badly
+formatted file → `format:check` exit 1).
+
 ## Documentation
 
-| Doc | Purpose |
-|---|---|
-| [`docs/openapi.json`](docs/openapi.json) | Generated OpenAPI 3 contract (from the Zod schemas). |
-| [`docs/adr/`](docs/adr/README.md) | Architecture Decision Records. |
+| Doc                                                            | Purpose                                                                                                 |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| [`docs/openapi.json`](docs/openapi.json)                       | Generated OpenAPI 3 contract (from the Zod schemas).                                                    |
+| [`docs/adr/`](docs/adr/README.md)                              | Architecture Decision Records.                                                                          |
 | [`docs/frontend-integration.md`](docs/frontend-integration.md) | **Migration guide for the legacy front-end client** (breaking changes, shapes, phased path, checklist). |
-| `.kilo/specs/pahoy-refactor/requirements.md` | Approved requirements (behavior + contract). |
-| `.kilo/specs/pahoy-refactor/design.md` | Approved design: architecture, data model, `/v1` contract, flows. |
-| `.kilo/specs/pahoy-refactor/tasks.md` | Ordered implementation tasks (T01–T27). |
-| `.kilo/pahoy-refactor-plan.md` | Original decision record and rationale. |
+| `.kilo/specs/pahoy-refactor/requirements.md`                   | Approved requirements (behavior + contract).                                                            |
+| `.kilo/specs/pahoy-refactor/design.md`                         | Approved design: architecture, data model, `/v1` contract, flows.                                       |
+| `.kilo/specs/pahoy-refactor/tasks.md`                          | Ordered implementation tasks (T01–T27).                                                                 |
+| `.kilo/pahoy-refactor-plan.md`                                 | Original decision record and rationale.                                                                 |
 
 > `api-spec.json` is the **legacy** DRF OpenAPI contract. It is not
 > authoritative; it is kept only for migration context.

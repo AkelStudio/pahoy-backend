@@ -19,9 +19,7 @@ const coerceIntNonNegative = (name: string) =>
   });
 
 export const envSchema = z.object({
-  NODE_ENV: z
-    .enum(["development", "test", "production"])
-    .default("development"),
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
 
   // HTTP
   PORT: coerceInt("PORT").default(4000),

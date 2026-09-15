@@ -23,12 +23,14 @@ const emails: string[] = [];
 async function register(prefix: string): Promise<Account> {
   const email = `${prefix}-${uniq()}@example.com`;
   emails.push(email);
-  const res = await request(app).post("/v1/auth/register").send({
-    username: `${prefix}-${uniq()}`,
-    email,
-    password,
-    passwordConfirm: password,
-  });
+  const res = await request(app)
+    .post("/v1/auth/register")
+    .send({
+      username: `${prefix}-${uniq()}`,
+      email,
+      password,
+      passwordConfirm: password,
+    });
   expect(res.status).toBe(201);
   return { accessToken: res.body.accessToken, userId: res.body.user.id, email };
 }
@@ -74,7 +76,10 @@ afterAll(async () => {
   const users = await prisma.user.findMany({ where: { email: { in: emails } }, select: { id: true } });
   const ids = users.map((u) => u.id);
   if (ids.length > 0) {
-    const rooms = await prisma.chatRoom.findMany({ where: { gig: { talent: { profile: { userId: { in: ids } } } } }, select: { id: true } });
+    const rooms = await prisma.chatRoom.findMany({
+      where: { gig: { talent: { profile: { userId: { in: ids } } } } },
+      select: { id: true },
+    });
     const roomIds = rooms.map((r) => r.id);
     await prisma.message.deleteMany({ where: { roomId: { in: roomIds } } });
     await prisma.contract.deleteMany({ where: { gig: { talent: { profile: { userId: { in: ids } } } } } });
@@ -133,14 +138,20 @@ describe("POST /v1/chat/rooms/create", () => {
 
 describe("GET /v1/chat/rooms", () => {
   it("lists the caller's rooms (client + talent), not the outsider's", async () => {
-    const asClient = await request(app).get("/v1/chat/rooms").set("Authorization", `Bearer ${client.accessToken}`);
+    const asClient = await request(app)
+      .get("/v1/chat/rooms")
+      .set("Authorization", `Bearer ${client.accessToken}`);
     expect(asClient.status).toBe(200);
     expect(asClient.body.data.map((r: { id: string }) => r.id)).toContain(roomId);
 
-    const asTalent = await request(app).get("/v1/chat/rooms").set("Authorization", `Bearer ${talent.accessToken}`);
+    const asTalent = await request(app)
+      .get("/v1/chat/rooms")
+      .set("Authorization", `Bearer ${talent.accessToken}`);
     expect(asTalent.body.data.map((r: { id: string }) => r.id)).toContain(roomId);
 
-    const asOutsider = await request(app).get("/v1/chat/rooms").set("Authorization", `Bearer ${outsider.accessToken}`);
+    const asOutsider = await request(app)
+      .get("/v1/chat/rooms")
+      .set("Authorization", `Bearer ${outsider.accessToken}`);
     expect(asOutsider.body.data.map((r: { id: string }) => r.id)).not.toContain(roomId);
   });
 });

@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgis:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: pahoy
+          POSTGRES_PASSWORD: pahoy
+          POSTGRES_DB: pahoy
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pahoy"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+      minio:
+        image: minio/minio:latest
+        env:
+          MINIO_ROOT_USER: minioadmin
+          MINIO_ROOT_PASSWORD: minioadmin
+        ports:
+          - 9000:9000
+        options: >-
+          server /data
+          --health-cmd "curl -fsS http://localhost:9000/minio/health/live"
+          --health-interval 5s --health-timeout 5s --health-retries 20
+
+    env:
+      DATABASE_URL: postgresql://pahoy:pahoy@localhost:5432/pahoy?schema=public
+      REDIS_URL: redis://localhost:6379
+      JWT_SECRET: ci-jwt-secret-ci-jwt-secret-ci-jwt-secret
+      TOTP_ENCRYPTION_KEY: ci-totp-key-ci-totp-key-ci-totp-key
+      S3_ENDPOINT: http://localhost:9000
+      S3_BUCKET: pahoy
+      S3_ACCESS_KEY_ID: minioadmin
+      S3_SECRET_ACCESS_KEY: minioadmin
+      LOG_LEVEL: fatal
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 11
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm -r lint
+
+      - name: Typecheck
+        run: pnpm -r typecheck
+
+      - name: Prisma generate
+        run: pnpm --filter @pahoy/db db:generate
+
+      - name: Apply migrations
+        run: pnpm --filter @pahoy/db exec prisma migrate deploy
+
+      - name: Seed
+        run: pnpm --filter @pahoy/db db:seed
+
+      # Drift gate: the live DB (built by migrations) must match schema.prisma.
+      # NOTE: the task brief wrote `--from-config-datasource --to-config-datasource`
+      # (a datasource-vs-itself no-op). We use the meaningful form
+      # `--from-config-datasource --to-schema <schema>` so real drift fails the build.
+      - name: Migration drift check
+        working-directory: packages/db
+        run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: OpenAPI in sync
+        run: pnpm openapi && git diff --exit-code -- docs/openapi.json
+
+      - name: Create MinIO bucket
+        run: pnpm --filter @pahoy/api s3:create-bucket
+
+      - name: Tests
+        run: pnpm -r test

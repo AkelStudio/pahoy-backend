@@ -46,12 +46,14 @@ services:
     volumes:
       - minio-data:/data
     healthcheck:
-      test: ["CMD", "mc", "ready", "local"]
+      test: ["CMD-SHELL", "curl -fsS http://localhost:9000/minio/health/live || exit 1"]
       interval: 5s
       timeout: 5s
       retries: 20
 
   # One-shot: apply migrations then seed the anonymous replacement user.
+  # Retries because the PostGIS image briefly accepts connections during its
+  # first-init restart, which can beat the single-shot healthcheck.
   migrate:
     build:
       context: ..
@@ -59,8 +61,10 @@ services:
     command:
       - sh
       - -c
-      - >-
-        pnpm --filter @pahoy/db exec prisma migrate deploy &&
+      - |
+        until pnpm --filter @pahoy/db exec prisma migrate deploy; do
+          echo "waiting for database..."; sleep 3;
+        done
         pnpm --filter @pahoy/db db:seed
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-pahoy}:${POSTGRES_PASSWORD:-pahoy}@postgis:5432/${POSTGRES_DB:-pahoy}?schema=public
@@ -93,7 +97,11 @@ services:
       migrate:
         condition: service_completed_successfully
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4000/v1/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://localhost:4000/v1/health/live'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
       interval: 10s
       timeout: 5s
       retries: 12
@@ -120,7 +128,11 @@ services:
         condition: service_completed_successfully
     healthcheck:
       # Socket.IO polling handshake reachable ⇒ gateway is up.
-      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4001/socket.io/?EIO=4&transport=polling').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://localhost:4001/socket.io/?EIO=4&transport=polling'').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
       interval: 10s
       timeout: 5s
       retries: 12

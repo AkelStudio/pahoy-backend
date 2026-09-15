@@ -3,7 +3,13 @@ import { config } from "@pahoy/config";
 import { prisma } from "@pahoy/db";
 import { Unauthorized, RateLimited } from "@pahoy/shared";
 import speakeasy from "speakeasy";
-import { signAccessToken, verifyAccessToken, hashRefreshToken, ttlToMs, type AccessTokenPayload } from "./jwt.js";
+import {
+  signAccessToken,
+  verifyAccessToken,
+  hashRefreshToken,
+  ttlToMs,
+  type AccessTokenPayload,
+} from "./jwt.js";
 
 const secretKey = Buffer.from(config.TOTP_ENCRYPTION_KEY.slice(0, 32), "utf8"); // AES-256 key
 const encoder = new TextEncoder();
@@ -32,7 +38,10 @@ function decryptSecret(encrypted: string): string {
 function generateSecret(): { base32: string; otpauthUrl: string } {
   const secret = speakeasy.generateSecret({ name: config.TOTP_ISSUER });
   // speakeasy base32 already; build issuer:account URL.
-  return { base32: secret.base32, otpauthUrl: `otpauth://totp/${config.TOTP_ISSUER}:${secret.base32}?secret=${secret.base32}&issuer=${config.TOTP_ISSUER}` };
+  return {
+    base32: secret.base32,
+    otpauthUrl: `otpauth://totp/${config.TOTP_ISSUER}:${secret.base32}?secret=${secret.base32}&issuer=${config.TOTP_ISSUER}`,
+  };
 }
 
 function isValidCode(secret: string, code: string): boolean {
@@ -40,7 +49,13 @@ function isValidCode(secret: string, code: string): boolean {
 }
 
 function generateRecoveryCodes(count = 8): string[] {
-  return Array.from({ length: count }, () => randomBytes(6).toString("hex").toUpperCase().match(/.{1,4}/g)!.join("-"));
+  return Array.from({ length: count }, () =>
+    randomBytes(6)
+      .toString("hex")
+      .toUpperCase()
+      .match(/.{1,4}/g)!
+      .join("-"),
+  );
 }
 
 function hashRecoveryCode(code: string): string {
@@ -65,7 +80,12 @@ export async function totpSetup(userId: string): Promise<{ secret: string; otpau
   const { base32, otpauthUrl } = generateSecret();
   await prisma.totpCredential.upsert({
     where: { userId },
-    update: { secretEncrypted: encryptSecret(base32), confirmed: false, failedAttempts: 0, lockedUntil: null },
+    update: {
+      secretEncrypted: encryptSecret(base32),
+      confirmed: false,
+      failedAttempts: 0,
+      lockedUntil: null,
+    },
     create: { userId, secretEncrypted: encryptSecret(base32), confirmed: false },
   });
   return { secret: base32, otpauthUrl };
@@ -132,7 +152,10 @@ export async function totpVerify(
   if (!ok) {
     const attempts = cred.failedAttempts + 1;
     const lockedUntil = attempts >= MAX_FAILED_ATTEMPTS ? new Date(Date.now() + 60_000) : null;
-    await prisma.totpCredential.update({ where: { userId: payload.sub }, data: { failedAttempts: attempts, lockedUntil } });
+    await prisma.totpCredential.update({
+      where: { userId: payload.sub },
+      data: { failedAttempts: attempts, lockedUntil },
+    });
     if (lockedUntil) throw new RateLimited("Too many failed attempts — account locked for 1 minute");
     throw new Unauthorized("Invalid 2FA code");
   }
@@ -176,16 +199,16 @@ export async function totpVerify(
  * Disable (F-TOTP-4): verify password + a valid code (or already-live secret),
  * then delete credential + recovery codes.
  */
-export async function totpDisable(
-  userId: string,
-  password: string,
-  code: string,
-): Promise<void> {
+export async function totpDisable(userId: string, password: string, code: string): Promise<void> {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new Unauthorized("Account not found");
   const { verify } = await import("argon2");
   let ok = false;
-  try { ok = await verify(user.passwordHash, password); } catch { ok = false; }
+  try {
+    ok = await verify(user.passwordHash, password);
+  } catch {
+    ok = false;
+  }
   if (!ok) throw new Unauthorized("Invalid password");
 
   const cred = await prisma.totpCredential.findUnique({ where: { userId } });
@@ -207,7 +230,11 @@ export async function totpRecovery(userId: string, password: string): Promise<{ 
   if (!user) throw new Unauthorized("Account not found");
   const { verify } = await import("argon2");
   let ok = false;
-  try { ok = await verify(user.passwordHash, password); } catch { ok = false; }
+  try {
+    ok = await verify(user.passwordHash, password);
+  } catch {
+    ok = false;
+  }
   if (!ok) throw new Unauthorized("Invalid password");
 
   const codes = generateRecoveryCodes();

@@ -84,10 +84,7 @@ export async function myReviews(
   const where: Prisma.ContractCrossReviewWhereInput = {
     AND: [
       {
-        OR: [
-          { contract: { clientId: userId } },
-          { contract: { gig: { talent: { profile: { userId } } } } },
-        ],
+        OR: [{ contract: { clientId: userId } }, { contract: { gig: { talent: { profile: { userId } } } } }],
       },
       ...(filters.contractId ? [{ contractId: filters.contractId }] : []),
       ...(filters.minClientSatisfaction !== undefined

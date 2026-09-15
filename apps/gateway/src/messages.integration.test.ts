@@ -34,7 +34,12 @@ function signToken(userId: string): string {
 
 function connect(url: string, token: string): Promise<Socket> {
   return new Promise((resolve, reject) => {
-    const socket = ioClient(url, { auth: { token }, reconnection: false, transports: ["websocket"], forceNew: true });
+    const socket = ioClient(url, {
+      auth: { token },
+      reconnection: false,
+      transports: ["websocket"],
+      forceNew: true,
+    });
     socket.on("connect", () => resolve(socket));
     socket.on("connect_error", (err) => reject(err));
   });
@@ -57,9 +62,15 @@ async function listen(server: HttpServer): Promise<void> {
 
 beforeAll(async () => {
   const suffix = uniq();
-  const a = await prisma.user.create({ data: { username: `m-a-${suffix}`, email: `m-a-${suffix}@example.com`, passwordHash: "!" } });
-  const b = await prisma.user.create({ data: { username: `m-b-${suffix}`, email: `m-b-${suffix}@example.com`, passwordHash: "!" } });
-  const c = await prisma.user.create({ data: { username: `m-c-${suffix}`, email: `m-c-${suffix}@example.com`, passwordHash: "!" } });
+  const a = await prisma.user.create({
+    data: { username: `m-a-${suffix}`, email: `m-a-${suffix}@example.com`, passwordHash: "!" },
+  });
+  const b = await prisma.user.create({
+    data: { username: `m-b-${suffix}`, email: `m-b-${suffix}@example.com`, passwordHash: "!" },
+  });
+  const c = await prisma.user.create({
+    data: { username: `m-c-${suffix}`, email: `m-c-${suffix}@example.com`, passwordHash: "!" },
+  });
   memberA = a.id;
   memberB = b.id;
   outsider = c.id;
@@ -152,7 +163,11 @@ describe("message:send", () => {
     expect(first.ok).toBe(true);
     expect(first.replayed).toBe(false);
 
-    const second = await emitAck<GatewayAck>(socket, "message:send", { messageId, roomId, content: "dedupe" });
+    const second = await emitAck<GatewayAck>(socket, "message:send", {
+      messageId,
+      roomId,
+      content: "dedupe",
+    });
     expect(second.ok).toBe(true);
     expect(second.replayed).toBe(true);
     expect(second.message?.id).toBe(first.message?.id);
@@ -166,7 +181,9 @@ describe("message:send", () => {
   it("rejects a contract that is not the room's gig", async () => {
     // A second gig + contract that does NOT match this room.
     const otherProfile = await prisma.profile.findUniqueOrThrow({ where: { userId: memberA } });
-    const otherTalent = await prisma.talentProfile.findUniqueOrThrow({ where: { profileId: otherProfile.id } });
+    const otherTalent = await prisma.talentProfile.findUniqueOrThrow({
+      where: { profileId: otherProfile.id },
+    });
     const otherGig = await prisma.gig.create({
       data: { talentId: otherTalent.id, name: "other", description: "d", price: 1, priceType: "Fixed" },
     });
@@ -290,4 +307,3 @@ describe("multi-replica message fan-out (Redis adapter)", () => {
     socketB.disconnect();
   });
 });
-

@@ -37,7 +37,12 @@ const s3 = new S3Client({
 });
 
 /** Build the S3 object key for a user's upload (design §4.5: `<userId>/<scope>/<name>`). */
-function buildObjectKey(userId: string, scope: MediaScope, clientKey: string | undefined, contentType: string): string {
+function buildObjectKey(
+  userId: string,
+  scope: MediaScope,
+  clientKey: string | undefined,
+  contentType: string,
+): string {
   const prefix = `${userId}/${scope}/`;
   if (clientKey && clientKey.trim().length > 0) {
     // Client suggestion: sanitize to a bare filename and keep it inside the

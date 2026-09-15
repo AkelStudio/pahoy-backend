@@ -18,12 +18,14 @@ const emails: string[] = [];
 async function register(prefix: string) {
   const email = `${prefix}-${uniq()}@example.com`;
   emails.push(email);
-  const res = await request(app).post("/v1/auth/register").send({
-    username: `${prefix}-${uniq()}`,
-    email,
-    password,
-    passwordConfirm: password,
-  });
+  const res = await request(app)
+    .post("/v1/auth/register")
+    .send({
+      username: `${prefix}-${uniq()}`,
+      email,
+      password,
+      passwordConfirm: password,
+    });
   expect(res.status).toBe(201);
   return { accessToken: res.body.accessToken, userId: res.body.user.id, email };
 }
@@ -92,7 +94,9 @@ describe("POST /v1/skills/create", () => {
 
 describe("GET /v1/skills/my-skills + list + retrieve", () => {
   it("my-skills returns the owner's skills", async () => {
-    const res = await request(app).get("/v1/skills/my-skills").set("Authorization", `Bearer ${owner.accessToken}`);
+    const res = await request(app)
+      .get("/v1/skills/my-skills")
+      .set("Authorization", `Bearer ${owner.accessToken}`);
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({
       data: [{ id: skillId, name: "PostgreSQL" }],
@@ -200,7 +204,9 @@ describe("GET /v1/skills/search (geo)", () => {
     expect(skill.status).toBe(201);
 
     const res = await request(app)
-      .get(`/v1/skills/search?latitude=19.4326&longitude=-99.1332&radiusMeters=10000&text=redis&proficiency=3`)
+      .get(
+        `/v1/skills/search?latitude=19.4326&longitude=-99.1332&radiusMeters=10000&text=redis&proficiency=3`,
+      )
       .set("Authorization", `Bearer ${owner.accessToken}`);
     expect(res.status).toBe(200);
     const found = res.body.data.map((r: { name: string }) => r.name);

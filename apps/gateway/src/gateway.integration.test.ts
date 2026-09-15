@@ -60,9 +60,15 @@ async function listen(server: HttpServer): Promise<string> {
 beforeAll(async () => {
   // Fixtures: two members of one room + a non-member.
   const suffix = uniq();
-  const a = await prisma.user.create({ data: { username: `gw-a-${suffix}`, email: `gw-a-${suffix}@example.com`, passwordHash: "!" } });
-  const b = await prisma.user.create({ data: { username: `gw-b-${suffix}`, email: `gw-b-${suffix}@example.com`, passwordHash: "!" } });
-  const c = await prisma.user.create({ data: { username: `gw-c-${suffix}`, email: `gw-c-${suffix}@example.com`, passwordHash: "!" } });
+  const a = await prisma.user.create({
+    data: { username: `gw-a-${suffix}`, email: `gw-a-${suffix}@example.com`, passwordHash: "!" },
+  });
+  const b = await prisma.user.create({
+    data: { username: `gw-b-${suffix}`, email: `gw-b-${suffix}@example.com`, passwordHash: "!" },
+  });
+  const c = await prisma.user.create({
+    data: { username: `gw-c-${suffix}`, email: `gw-c-${suffix}@example.com`, passwordHash: "!" },
+  });
   memberA = a.id;
   memberB = b.id;
   outsider = c.id;

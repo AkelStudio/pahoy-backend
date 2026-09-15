@@ -37,9 +37,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   // --- Security / protocol middleware ---
   app.use(helmet());
 
-  const corsOrigins = config.CORS_ORIGINS.includes("*")
-    ? true
-    : config.CORS_ORIGINS;
+  const corsOrigins = config.CORS_ORIGINS.includes("*") ? true : config.CORS_ORIGINS;
   app.use(cors({ origin: corsOrigins }));
 
   // --- Request id + logging ---

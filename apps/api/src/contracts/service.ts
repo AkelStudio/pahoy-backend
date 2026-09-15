@@ -1,11 +1,5 @@
 import { prisma, type Prisma } from "@pahoy/db";
-import {
-  NotFound,
-  Forbidden,
-  Conflict,
-  PreconditionFailed,
-  ValidationError,
-} from "@pahoy/shared";
+import { NotFound, Forbidden, Conflict, PreconditionFailed, ValidationError } from "@pahoy/shared";
 import { buildPageResult, normalizePage, type PageResult } from "@pahoy/shared/pagination";
 import { executeIdempotent, computeRequestHash } from "@pahoy/shared/idempotency";
 import { prismaIdempotencyAdapter } from "../idempotency/prisma-adapter.js";
@@ -195,13 +189,34 @@ export async function listContracts(
       accessFilter(userId),
       ...(filters.status ? [{ status: filters.status as ContractStatus }] : []),
       ...(filters.minPrice || filters.maxPrice
-        ? [{ price: { ...(filters.minPrice ? { gte: filters.minPrice } : {}), ...(filters.maxPrice ? { lte: filters.maxPrice } : {}) } }]
+        ? [
+            {
+              price: {
+                ...(filters.minPrice ? { gte: filters.minPrice } : {}),
+                ...(filters.maxPrice ? { lte: filters.maxPrice } : {}),
+              },
+            },
+          ]
         : []),
       ...(filters.minCreatedAt || filters.maxCreatedAt
-        ? [{ createdAt: { ...(filters.minCreatedAt ? { gte: new Date(filters.minCreatedAt) } : {}), ...(filters.maxCreatedAt ? { lte: new Date(filters.maxCreatedAt) } : {}) } }]
+        ? [
+            {
+              createdAt: {
+                ...(filters.minCreatedAt ? { gte: new Date(filters.minCreatedAt) } : {}),
+                ...(filters.maxCreatedAt ? { lte: new Date(filters.maxCreatedAt) } : {}),
+              },
+            },
+          ]
         : []),
       ...(filters.minUpdatedAt || filters.maxUpdatedAt
-        ? [{ updatedAt: { ...(filters.minUpdatedAt ? { gte: new Date(filters.minUpdatedAt) } : {}), ...(filters.maxUpdatedAt ? { lte: new Date(filters.maxUpdatedAt) } : {}) } }]
+        ? [
+            {
+              updatedAt: {
+                ...(filters.minUpdatedAt ? { gte: new Date(filters.minUpdatedAt) } : {}),
+                ...(filters.maxUpdatedAt ? { lte: new Date(filters.maxUpdatedAt) } : {}),
+              },
+            },
+          ]
         : []),
     ],
   };
@@ -215,7 +230,12 @@ export async function listContracts(
     take: size,
   })) as unknown as EnrichedContract[];
 
-  return buildPageResult(rows.map((c) => enrich(c, userId)), total, p, size);
+  return buildPageResult(
+    rows.map((c) => enrich(c, userId)),
+    total,
+    p,
+    size,
+  );
 }
 
 /** F-CTR-2: retrieve a single contract (access-controlled). */
@@ -331,11 +351,7 @@ export async function updateContract(
 }
 
 /** F-CTR-5: delete a contract (access-controlled, OCC, 204). */
-export async function deleteContract(
-  userId: string,
-  contractId: string,
-  version: number,
-): Promise<void> {
+export async function deleteContract(userId: string, contractId: string, version: number): Promise<void> {
   const contract = await prisma.contract.findFirst({
     where: { AND: [{ id: contractId }, accessFilter(userId)] },
   });
@@ -404,12 +420,7 @@ export async function acceptContract(
       try {
         await tx.contractCrossReview.create({ data: { contractId } });
       } catch (err) {
-        if (
-          err &&
-          typeof err === "object" &&
-          "code" in err &&
-          (err as { code?: string }).code === "P2002"
-        ) {
+        if (err && typeof err === "object" && "code" in err && (err as { code?: string }).code === "P2002") {
           // Review already exists (inconsistent prior state) → roll back + 409.
           throw new Conflict("Contract already accepted");
         }

@@ -21,12 +21,14 @@ let anon: Account;
 async function register(prefix: string): Promise<Account> {
   const email = `${prefix}-${uniq()}@example.com`;
   emails.push(email);
-  const res = await request(app).post("/v1/auth/register").send({
-    username: `${prefix}-${uniq()}`,
-    email,
-    password,
-    passwordConfirm: password,
-  });
+  const res = await request(app)
+    .post("/v1/auth/register")
+    .send({
+      username: `${prefix}-${uniq()}`,
+      email,
+      password,
+      passwordConfirm: password,
+    });
   expect(res.status).toBe(201);
   const profile = await prisma.profile.findUniqueOrThrow({ where: { userId: res.body.user.id } });
   const talent = await prisma.talentProfile.findUniqueOrThrow({ where: { profileId: profile.id } });
@@ -49,7 +51,7 @@ beforeAll(async () => {
   far = await register("tal-far");
   anon = await register("tal-anon");
 
-  await setLocation(caller, 19.90, -99.90); // far away, caller is not the search subject
+  await setLocation(caller, 19.9, -99.9); // far away, caller is not the search subject
   await setLocation(near, 19.4336, -99.1332); // ~150 m
   await setLocation(mid, 19.48, -99.1332); // ~5 km
   await setLocation(far, 19.6, -99.1332); // ~18 km

@@ -15,19 +15,24 @@ let email = "";
 
 beforeAll(async () => {
   email = `media-${uniq()}@example.com`;
-  const reg = await request(app).post("/v1/auth/register").send({
-    username: `media-${uniq()}`,
-    email,
-    password,
-    passwordConfirm: password,
-  });
+  const reg = await request(app)
+    .post("/v1/auth/register")
+    .send({
+      username: `media-${uniq()}`,
+      email,
+      password,
+      passwordConfirm: password,
+    });
   expect(reg.status).toBe(201);
   accessToken = reg.body.accessToken as string;
   userId = reg.body.user.id as string;
 });
 
 afterAll(async () => {
-  const users = await prisma.user.findMany({ where: { email: { startsWith: "media-" } }, select: { id: true } });
+  const users = await prisma.user.findMany({
+    where: { email: { startsWith: "media-" } },
+    select: { id: true },
+  });
   const ids = users.map((u) => u.id);
   if (ids.length > 0) {
     await prisma.refreshToken.deleteMany({ where: { userId: { in: ids } } });

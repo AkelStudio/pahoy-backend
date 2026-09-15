@@ -1,20 +1,7 @@
 import { describe, expect, it } from "vitest";
-import {
-  buildCursorResult,
-  buildPageResult,
-  normalizePage,
-} from "./index.js";
-import {
-  ANONYMOUS_USER_ID,
-  DEFAULT_PAGE_SIZE,
-  MAX_PAGE_SIZE,
-} from "../constants.js";
-import {
-  CONTRACT_STATUSES,
-  PRICE_TYPES,
-  contractStatusSchema,
-  priceTypeSchema,
-} from "../enums.js";
+import { buildCursorResult, buildPageResult, normalizePage } from "./index.js";
+import { ANONYMOUS_USER_ID, DEFAULT_PAGE_SIZE, MAX_PAGE_SIZE } from "../constants.js";
+import { CONTRACT_STATUSES, PRICE_TYPES, contractStatusSchema, priceTypeSchema } from "../enums.js";
 
 describe("page-number pagination", () => {
   const items = Array.from({ length: 123 }, (_, i) => `item-${i + 1}`);

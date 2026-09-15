@@ -28,9 +28,7 @@ function register(
         status,
         {
           description: r.description,
-          content: r.schema
-            ? { "application/json": { schema: r.schema } }
-            : undefined,
+          content: r.schema ? { "application/json": { schema: r.schema } } : undefined,
         },
       ]),
     ),
@@ -225,7 +223,9 @@ register("delete", "/gigs/delete/:gigId", {
   responses: { 204: { description: "Deleted" } },
 });
 register("get", "/gigs/search", {
-  responses: { 200: { description: "Active gigs near a point", schema: pageEnvelopeSchema(gigResponseSchema) } },
+  responses: {
+    200: { description: "Active gigs near a point", schema: pageEnvelopeSchema(gigResponseSchema) },
+  },
 });
 register("get", "/gigs/my-gigs", {
   responses: { 200: { description: "Own gigs", schema: pageEnvelopeSchema(gigResponseSchema) } },
@@ -266,24 +266,32 @@ register("patch", "/reviews/update/:reviewId", {
   responses: { 200: { description: "Updated review", schema: reviewResponseSchema } },
 });
 register("get", "/reviews/my-reviews", {
-  responses: { 200: { description: "Reviews involving the user", schema: pageEnvelopeSchema(reviewResponseSchema) } },
+  responses: {
+    200: { description: "Reviews involving the user", schema: pageEnvelopeSchema(reviewResponseSchema) },
+  },
 });
 
 /* --------------------- Talents --------------------- */
 register("get", "/talents/search", {
-  responses: { 200: { description: "Talent near a point", schema: pageEnvelopeSchema(z.object({ id: z.string() })) } },
+  responses: {
+    200: { description: "Talent near a point", schema: pageEnvelopeSchema(z.object({ id: z.string() })) },
+  },
 });
 
 /* --------------------- Chat --------------------- */
 register("get", "/chat/rooms", {
-  responses: { 200: { description: "Rooms for the user", schema: pageEnvelopeSchema(chatRoomResponseSchema) } },
+  responses: {
+    200: { description: "Rooms for the user", schema: pageEnvelopeSchema(chatRoomResponseSchema) },
+  },
 });
 register("post", "/chat/rooms/create", {
   request: jsonBody(chatRoomCreateRequestSchema),
   responses: { 200: { description: "Existing or new room", schema: chatRoomResponseSchema } },
 });
 register("get", "/chat/rooms/:roomId/messages", {
-  responses: { 200: { description: "Messages (cursor)", schema: cursorEnvelopeSchema(messageResponseSchema) } },
+  responses: {
+    200: { description: "Messages (cursor)", schema: cursorEnvelopeSchema(messageResponseSchema) },
+  },
 });
 register("post", "/chat/rooms/:roomId/messages", {
   request: jsonBody(chatMessageSendRequestSchema),

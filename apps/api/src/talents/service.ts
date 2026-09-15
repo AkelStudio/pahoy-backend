@@ -93,7 +93,11 @@ export async function searchTalents(
     ? await prisma.skill.findMany({ where: { talentId: { in: talentIds } }, orderBy: { createdAt: "asc" } })
     : [];
   const gigGroups = talentIds.length
-    ? await prisma.gig.groupBy({ by: ["talentId"], where: { talentId: { in: talentIds } }, _count: { _all: true } })
+    ? await prisma.gig.groupBy({
+        by: ["talentId"],
+        where: { talentId: { in: talentIds } },
+        _count: { _all: true },
+      })
     : [];
   const gigCountByTalent = new Map(gigGroups.map((g) => [g.talentId, g._count._all]));
 

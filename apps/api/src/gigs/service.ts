@@ -1,10 +1,5 @@
 import { prisma } from "@pahoy/db";
-import {
-  NotFound,
-  Forbidden,
-  PreconditionFailed,
-  ValidationError,
-} from "@pahoy/shared";
+import { NotFound, Forbidden, PreconditionFailed, ValidationError } from "@pahoy/shared";
 import { buildPageResult, normalizePage, type PageResult } from "@pahoy/shared/pagination";
 import type { GigCreateRequest, GigUpdateRequest } from "@pahoy/shared/schemas";
 
@@ -88,10 +83,7 @@ function serialize(g: GigRow): GigResponse {
 }
 
 /** F-GIG-3: create a gig (price string → Decimal, tags jsonb). */
-export async function createGig(
-  userId: string,
-  input: GigCreateRequest,
-): Promise<GigResponse> {
+export async function createGig(userId: string, input: GigCreateRequest): Promise<GigResponse> {
   const talent = await requireTalentProfile(userId);
   const gig = await prisma.gig.create({
     data: {
@@ -226,11 +218,7 @@ export async function updateGig(
 }
 
 /** F-GIG-5: delete an owned gig (OCC-guarded, 204). */
-export async function deleteGig(
-  userId: string,
-  gigId: string,
-  version: number,
-): Promise<void> {
+export async function deleteGig(userId: string, gigId: string, version: number): Promise<void> {
   const talent = await requireTalentProfile(userId);
   const existing = await prisma.gig.findUnique({ where: { id: gigId } });
   if (!existing) throw new NotFound("Gig not found");
@@ -278,13 +266,11 @@ export async function searchGigs(
   const { page, pageSize, offset } = normalizePage({ page: input.page, pageSize: input.pageSize });
 
   const pointExpr = "ST_SetSRID(ST_MakePoint($1::float8, $2::float8), 4326)::geography";
-  const baseFrom =
-    `FROM "Gig" g
+  const baseFrom = `FROM "Gig" g
      JOIN "TalentProfile" t ON t.id = g."talentId"
      JOIN "Profile" p ON p.id = t."profileId"
      JOIN "User" u ON u.id = p."userId"`;
-  const baseWhere =
-    `g."isActive" = true AND u."isAnonymous" = false AND u."isActive" = true
+  const baseWhere = `g."isActive" = true AND u."isAnonymous" = false AND u."isActive" = true
      AND ST_DWithin(u.location::geography, ${pointExpr}, $3::float8)`;
 
   let sql = `SELECT g.id, g."talentId", g.name, g.description, g."gigFrontImg", g."gigSecondImg",

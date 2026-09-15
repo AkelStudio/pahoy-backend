@@ -24,10 +24,10 @@ export const proficiencySchema = z.number().int().min(1).max(5);
 export type Proficiency = z.infer<typeof proficiencySchema>;
 
 /** Skill `years`, one of {0,1,3,5,7} (Zod-validated at the API boundary). */
-export const yearsExperienceSchema = z.number().int().refine(
-  (y) => [0, 1, 3, 5, 7].includes(y),
-  { message: "years must be one of 0, 1, 3, 5, 7" },
-);
+export const yearsExperienceSchema = z
+  .number()
+  .int()
+  .refine((y) => [0, 1, 3, 5, 7].includes(y), { message: "years must be one of 0, 1, 3, 5, 7" });
 export type YearsExperience = z.infer<typeof yearsExperienceSchema>;
 
 /** Map of enum values for iteration/lookup. */

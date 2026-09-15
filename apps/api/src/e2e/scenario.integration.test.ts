@@ -12,12 +12,14 @@ const emails: string[] = [];
 async function register(prefix: string) {
   const email = `${prefix}-${uniq()}${emails.length}@example.com`;
   emails.push(email);
-  const res = await request(app).post("/v1/auth/register").send({
-    username: `${prefix}-${uniq()}${emails.length}`,
-    email,
-    password,
-    passwordConfirm: password,
-  });
+  const res = await request(app)
+    .post("/v1/auth/register")
+    .send({
+      username: `${prefix}-${uniq()}${emails.length}`,
+      email,
+      password,
+      passwordConfirm: password,
+    });
   expect(res.status).toBe(201);
   return {
     accessToken: res.body.accessToken as string,
@@ -56,7 +58,13 @@ describe("end-to-end marketplace journey", () => {
       .patch("/v1/profile/update")
       .set("Authorization", `Bearer ${talent.accessToken}`)
       .set("If-Match", "1")
-      .send({ firstName: "Tina", lastName: "Talent", birthDate: "1990-01-01", documentId: "DOC1", bio: "Designer" });
+      .send({
+        firstName: "Tina",
+        lastName: "Talent",
+        birthDate: "1990-01-01",
+        documentId: "DOC1",
+        bio: "Designer",
+      });
     expect(onboard.status).toBe(200);
     expect(onboard.body).toMatchObject({ onboardingComplete: true, version: 2 });
     const profileVersion = onboard.body.version as number;
@@ -79,7 +87,13 @@ describe("end-to-end marketplace journey", () => {
     const gig = await request(app)
       .post("/v1/gigs/create")
       .set("Authorization", `Bearer ${talent.accessToken}`)
-      .send({ name: "Logo package", description: "3 concepts", price: "1500", priceType: "Fixed", tags: ["design"] });
+      .send({
+        name: "Logo package",
+        description: "3 concepts",
+        price: "1500",
+        priceType: "Fixed",
+        tags: ["design"],
+      });
     expect(gig.status).toBe(201);
     expect(gig.body.price).toBe("1500");
 
@@ -134,7 +148,9 @@ describe("end-to-end marketplace journey", () => {
     expect([409, 412]).toContain(secondAccept.status);
 
     // --- Reviews are side-scoped ---
-    const review = await prisma.contractCrossReview.findUniqueOrThrow({ where: { contractId: contractA.body.id } });
+    const review = await prisma.contractCrossReview.findUniqueOrThrow({
+      where: { contractId: contractA.body.id },
+    });
     const clientReview = await request(app)
       .patch(`/v1/reviews/update/${review.id}`)
       .set("Authorization", `Bearer ${client.accessToken}`)
@@ -196,7 +212,9 @@ describe("end-to-end marketplace journey", () => {
       totalPages: expect.any(Number),
     });
 
-    const gigs = await request(app).get("/v1/gigs/my-gigs").set("Authorization", `Bearer ${talent.accessToken}`);
+    const gigs = await request(app)
+      .get("/v1/gigs/my-gigs")
+      .set("Authorization", `Bearer ${talent.accessToken}`);
     expect(gigs.body.meta).toHaveProperty("totalPages");
 
     // Access control: an outsider cannot read the contract.

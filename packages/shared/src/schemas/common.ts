@@ -37,10 +37,7 @@ export const passwordSchema = z
  */
 export const priceSchema = z
   .string({ message: "price is required" })
-  .regex(
-    /^\d{1,10}(\.\d{1,2})?$/,
-    "price must be a positive decimal string with at most 2 decimal places",
-  )
+  .regex(/^\d{1,10}(\.\d{1,2})?$/, "price must be a positive decimal string with at most 2 decimal places")
   .refine((s) => {
     const n = Number(s);
     return Number.isFinite(n) && n > 0;
@@ -67,15 +64,17 @@ export type MediaScope = z.infer<typeof mediaScopeSchema>;
 
 /* --------------------- Auth (§5.2, §5.3) --------------------- */
 
-export const registerRequestSchema = z.object({
-  username: usernameSchema,
-  email: emailSchema,
-  password: passwordSchema,
-  passwordConfirm: passwordSchema,
-}).refine((d) => d.password === d.passwordConfirm, {
-  message: "passwords do not match",
-  path: ["passwordConfirm"],
-});
+export const registerRequestSchema = z
+  .object({
+    username: usernameSchema,
+    email: emailSchema,
+    password: passwordSchema,
+    passwordConfirm: passwordSchema,
+  })
+  .refine((d) => d.password === d.passwordConfirm, {
+    message: "passwords do not match",
+    path: ["passwordConfirm"],
+  });
 export type RegisterRequest = z.infer<typeof registerRequestSchema>;
 
 export const loginRequestSchema = z.object({
@@ -90,24 +89,28 @@ export const refreshRequestSchema = z.object({
 
 export const logoutRequestSchema = refreshRequestSchema;
 
-export const changeEmailRequestSchema = z.object({
-  password: passwordSchema,
-  newEmail: emailSchema,
-  newEmailConfirm: emailSchema,
-}).refine((d) => d.newEmail === d.newEmailConfirm, {
-  message: "emails do not match",
-  path: ["newEmailConfirm"],
-});
+export const changeEmailRequestSchema = z
+  .object({
+    password: passwordSchema,
+    newEmail: emailSchema,
+    newEmailConfirm: emailSchema,
+  })
+  .refine((d) => d.newEmail === d.newEmailConfirm, {
+    message: "emails do not match",
+    path: ["newEmailConfirm"],
+  });
 export type ChangeEmailRequest = z.infer<typeof changeEmailRequestSchema>;
 
-export const changePasswordRequestSchema = z.object({
-  currentPassword: passwordSchema,
-  newPassword: passwordSchema,
-  newPasswordConfirm: passwordSchema,
-}).refine((d) => d.newPassword === d.newPasswordConfirm, {
-  message: "passwords do not match",
-  path: ["newPasswordConfirm"],
-});
+export const changePasswordRequestSchema = z
+  .object({
+    currentPassword: passwordSchema,
+    newPassword: passwordSchema,
+    newPasswordConfirm: passwordSchema,
+  })
+  .refine((d) => d.newPassword === d.newPasswordConfirm, {
+    message: "passwords do not match",
+    path: ["newPasswordConfirm"],
+  });
 export type ChangePasswordRequest = z.infer<typeof changePasswordRequestSchema>;
 
 export const deleteAccountRequestSchema = z.object({
@@ -125,14 +128,16 @@ export const totpConfirmRequestSchema = z.object({
   code: z.string().trim().min(6).max(8),
 });
 
-export const totpVerifyRequestSchema = z.object({
-  tempToken: z.string().min(1),
-  code: z.string().trim().min(6).max(8).optional(),
-  recoveryCode: z.string().trim().min(1).optional(),
-}).refine((d) => d.code || d.recoveryCode, {
-  message: "either code or recoveryCode is required",
-  path: ["recoveryCode"],
-});
+export const totpVerifyRequestSchema = z
+  .object({
+    tempToken: z.string().min(1),
+    code: z.string().trim().min(6).max(8).optional(),
+    recoveryCode: z.string().trim().min(1).optional(),
+  })
+  .refine((d) => d.code || d.recoveryCode, {
+    message: "either code or recoveryCode is required",
+    path: ["recoveryCode"],
+  });
 
 export const totpDisableRequestSchema = z.object({
   password: passwordSchema,

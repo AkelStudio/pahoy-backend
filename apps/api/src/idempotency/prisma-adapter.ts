@@ -1,5 +1,9 @@
 import { prisma } from "@pahoy/db";
-import { UniqueViolationError, type IdempotencyAdapter, type IdempotencyRecord } from "@pahoy/shared/idempotency";
+import {
+  UniqueViolationError,
+  type IdempotencyAdapter,
+  type IdempotencyRecord,
+} from "@pahoy/shared/idempotency";
 
 /**
  * Prisma-backed idempotency store (design §4.4). Maps the `IdempotencyKey`
@@ -26,12 +30,7 @@ export const prismaIdempotencyAdapter: IdempotencyAdapter = {
         },
       });
     } catch (err) {
-      if (
-        err &&
-        typeof err === "object" &&
-        "code" in err &&
-        (err as { code?: string }).code === "P2002"
-      ) {
+      if (err && typeof err === "object" && "code" in err && (err as { code?: string }).code === "P2002") {
         throw new UniqueViolationError();
       }
       throw err;

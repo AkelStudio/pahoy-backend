@@ -1,9 +1,4 @@
-import {
-  BadRequest,
-  NotFound,
-  PreconditionFailed,
-  PreconditionRequired,
-} from "../errors/index.js";
+import { BadRequest, NotFound, PreconditionFailed, PreconditionRequired } from "../errors/index.js";
 
 /**
  * OCC (optimistic concurrency control) helpers (design §4.3, F-OCC-1..3).

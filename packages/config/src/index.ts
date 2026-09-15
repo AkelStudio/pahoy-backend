@@ -2,8 +2,7 @@ import { envSchema, type Config } from "./schema.js";
 
 /** Result of validating an environment. `data` is present on success. */
 export type ValidateResult =
-  | { success: true; data: Config; error: null }
-  | { success: false; data: null; error: string };
+  { success: true; data: Config; error: null } | { success: false; data: null; error: string };
 
 function formatIssues(issues: Array<{ path: (string | number)[]; message: string }>): string {
   return issues.map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`).join("; ");
@@ -13,9 +12,7 @@ function formatIssues(issues: Array<{ path: (string | number)[]; message: string
  * Validate an environment object without throwing. Used by tests and exposed
  * per design §4.1 for programmatic checks.
  */
-export function validate(
-  env: NodeJS.ProcessEnv = process.env,
-): ValidateResult {
+export function validate(env: NodeJS.ProcessEnv = process.env): ValidateResult {
   const parsed = envSchema.safeParse(env);
   if (parsed.success) {
     return { success: true, data: parsed.data, error: null };

@@ -15,12 +15,14 @@ let familyId = "";
 
 beforeAll(async () => {
   email = `refresh-${uniq()}@example.com`;
-  const reg = await request(app).post("/v1/auth/register").send({
-    username: `refresh-${uniq()}`,
-    email,
-    password,
-    passwordConfirm: password,
-  });
+  const reg = await request(app)
+    .post("/v1/auth/register")
+    .send({
+      username: `refresh-${uniq()}`,
+      email,
+      password,
+      passwordConfirm: password,
+    });
   expect(reg.status).toBe(201);
   userId = reg.body.user.id as string;
   const row = await prisma.refreshToken.findFirstOrThrow({ where: { userId } });

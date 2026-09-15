@@ -20,12 +20,14 @@ const emails: string[] = [];
 async function register(prefix: string): Promise<Account> {
   const email = `${prefix}-${uniq()}@example.com`;
   emails.push(email);
-  const res = await request(app).post("/v1/auth/register").send({
-    username: `${prefix}-${uniq()}`,
-    email,
-    password,
-    passwordConfirm: password,
-  });
+  const res = await request(app)
+    .post("/v1/auth/register")
+    .send({
+      username: `${prefix}-${uniq()}`,
+      email,
+      password,
+      passwordConfirm: password,
+    });
   expect(res.status).toBe(201);
   return { accessToken: res.body.accessToken, userId: res.body.user.id, email };
 }
@@ -40,9 +42,7 @@ async function createGig(owner: Account, name: string, price = "1500"): Promise<
 }
 
 async function createContract(account: Account, gig: string, key?: string) {
-  let req = request(app)
-    .post("/v1/contracts/create")
-    .set("Authorization", `Bearer ${account.accessToken}`);
+  let req = request(app).post("/v1/contracts/create").set("Authorization", `Bearer ${account.accessToken}`);
   if (key) req = req.set("Idempotency-Key", key);
   return req.send({ gig });
 }

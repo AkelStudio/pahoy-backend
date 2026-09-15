@@ -17,18 +17,23 @@ let recoveryCodes: string[] = [];
 
 beforeAll(async () => {
   email = `totp-${uniq()}@example.com`;
-  const reg = await request(app).post("/v1/auth/register").send({
-    username: `totp-${uniq()}`,
-    email,
-    password,
-    passwordConfirm: password,
-  });
+  const reg = await request(app)
+    .post("/v1/auth/register")
+    .send({
+      username: `totp-${uniq()}`,
+      email,
+      password,
+      passwordConfirm: password,
+    });
   expect(reg.status).toBe(201);
   account = { accessToken: reg.body.accessToken, userId: reg.body.user.id, email };
 });
 
 afterAll(async () => {
-  const users = await prisma.user.findMany({ where: { email: { startsWith: "totp-" } }, select: { id: true } });
+  const users = await prisma.user.findMany({
+    where: { email: { startsWith: "totp-" } },
+    select: { id: true },
+  });
   const ids = users.map((u) => u.id);
   if (ids.length > 0) {
     await prisma.refreshToken.deleteMany({ where: { userId: { in: ids } } });
@@ -113,7 +118,9 @@ describe("2-step login (requires2fa → verify)", () => {
     expect(res.body.accessToken).toBeTruthy();
 
     // The consumed recovery code is marked used.
-    const used = await prisma.recoveryCode.findMany({ where: { userId: account.userId, usedAt: { not: null } } });
+    const used = await prisma.recoveryCode.findMany({
+      where: { userId: account.userId, usedAt: { not: null } },
+    });
     expect(used.length).toBeGreaterThanOrEqual(1);
 
     // Re-using the same recovery code fails (only the temp code path remains).
@@ -139,19 +146,24 @@ describe("2-step login (requires2fa → verify)", () => {
 describe("anti-bruteforce (F-TOTP-6)", () => {
   it("after 6 wrong codes → locked (429)", async () => {
     // Fresh user to isolate the counter.
-    const reg = await request(app).post("/v1/auth/register").send({
-      username: `totp-lock-${uniq()}`,
-      email: `totp-lock-${uniq()}@example.com`,
-      password,
-      passwordConfirm: password,
-    });
+    const reg = await request(app)
+      .post("/v1/auth/register")
+      .send({
+        username: `totp-lock-${uniq()}`,
+        email: `totp-lock-${uniq()}@example.com`,
+        password,
+        passwordConfirm: password,
+      });
     expect(reg.status).toBe(201);
     const lockAccess = reg.body.accessToken as string;
 
     const s = await request(app).post("/v1/auth/totp/setup").set("Authorization", `Bearer ${lockAccess}`);
     const lockSecret = s.body.secret as string;
     const c = speakeasy.totp({ secret: lockSecret, encoding: "base32" });
-    await request(app).post("/v1/auth/totp/confirm").set("Authorization", `Bearer ${lockAccess}`).send({ code: c });
+    await request(app)
+      .post("/v1/auth/totp/confirm")
+      .set("Authorization", `Bearer ${lockAccess}`)
+      .send({ code: c });
 
     let lastStatus = 0;
     for (let i = 0; i < 6; i++) {

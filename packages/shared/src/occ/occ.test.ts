@@ -1,16 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  makeApplyOptimisticUpdate,
-  parseIfMatch,
-  setETag,
-  type OptimisticModel,
-} from "./index.js";
-import {
-  BadRequest,
-  NotFound,
-  PreconditionFailed,
-  PreconditionRequired,
-} from "../errors/index.js";
+import { makeApplyOptimisticUpdate, parseIfMatch, setETag, type OptimisticModel } from "./index.js";
+import { BadRequest, NotFound, PreconditionFailed, PreconditionRequired } from "../errors/index.js";
 
 interface Gig extends Record<string, unknown> {
   id: string;

@@ -17,12 +17,14 @@ const emails: string[] = [];
 async function register(prefix: string) {
   const email = `${prefix}-${uniq()}@example.com`;
   emails.push(email);
-  const res = await request(app).post("/v1/auth/register").send({
-    username: `${prefix}-${uniq()}`,
-    email,
-    password,
-    passwordConfirm: password,
-  });
+  const res = await request(app)
+    .post("/v1/auth/register")
+    .send({
+      username: `${prefix}-${uniq()}`,
+      email,
+      password,
+      passwordConfirm: password,
+    });
   expect(res.status).toBe(201);
   return { accessToken: res.body.accessToken, userId: res.body.user.id, email };
 }
@@ -40,14 +42,17 @@ afterAll(async () => {
 });
 
 async function createGigBody(overrides: Record<string, unknown> = {}): Promise<request.Response> {
-  return await request(app).post("/v1/gigs/create").set("Authorization", `Bearer ${owner.accessToken}`).send({
-    name: "Logo Design",
-    description: "Custom logo",
-    price: "1500",
-    priceType: "Fixed",
-    tags: ["design", "branding"],
-    ...overrides,
-  });
+  return await request(app)
+    .post("/v1/gigs/create")
+    .set("Authorization", `Bearer ${owner.accessToken}`)
+    .send({
+      name: "Logo Design",
+      description: "Custom logo",
+      price: "1500",
+      priceType: "Fixed",
+      tags: ["design", "branding"],
+      ...overrides,
+    });
 }
 
 describe("POST /v1/gigs/create", () => {
@@ -87,7 +92,10 @@ describe("POST /v1/gigs/create", () => {
 
   it("requires auth", async () => {
     const res = await request(app).post("/v1/gigs/create").send({
-      name: "x", description: "x", price: "1", priceType: "Fixed",
+      name: "x",
+      description: "x",
+      price: "1",
+      priceType: "Fixed",
     });
     expect(res.status).toBe(401);
   });
@@ -138,7 +146,9 @@ describe("GET /v1/gigs/list + my-gigs", () => {
   });
 
   it("my-gigs returns own gigs and filters by isActive", async () => {
-    const res = await request(app).get("/v1/gigs/my-gigs").set("Authorization", `Bearer ${owner.accessToken}`);
+    const res = await request(app)
+      .get("/v1/gigs/my-gigs")
+      .set("Authorization", `Bearer ${owner.accessToken}`);
     expect(res.status).toBe(200);
     expect(res.body.data.length).toBeGreaterThanOrEqual(1);
 

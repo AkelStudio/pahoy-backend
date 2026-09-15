@@ -19,7 +19,10 @@ beforeAll(async () => {
 afterAll(async () => {
   // Cleanup users created by tests. User.profile is NOT cascade-deleted
   // (onDelete: Restrict), so delete the child rows in FK-safe order.
-  const users = await prisma.user.findMany({ where: { email: { startsWith: "auth-" } }, select: { id: true } });
+  const users = await prisma.user.findMany({
+    where: { email: { startsWith: "auth-" } },
+    select: { id: true },
+  });
   const ids = users.map((u) => u.id);
   if (ids.length > 0) {
     await prisma.refreshToken.deleteMany({ where: { userId: { in: ids } } });
@@ -32,12 +35,14 @@ afterAll(async () => {
 
 describe("POST /v1/auth/register", () => {
   it("creates user + profile + clientProfile + talentProfile atomically → 201 tokens", async () => {
-    const res = await request(app).post("/v1/auth/register").send({
-      username: `user-${uniq()}`,
-      email,
-      password,
-      passwordConfirm: password,
-    });
+    const res = await request(app)
+      .post("/v1/auth/register")
+      .send({
+        username: `user-${uniq()}`,
+        email,
+        password,
+        passwordConfirm: password,
+      });
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({
       accessToken: expect.any(String),
@@ -68,23 +73,27 @@ describe("POST /v1/auth/register", () => {
   });
 
   it("rejects mismatched passwordConfirm → 422", async () => {
-    const res = await request(app).post("/v1/auth/register").send({
-      username: `dup-${uniq()}`,
-      email: `x-${uniq()}@example.com`,
-      password,
-      passwordConfirm: "different",
-    });
+    const res = await request(app)
+      .post("/v1/auth/register")
+      .send({
+        username: `dup-${uniq()}`,
+        email: `x-${uniq()}@example.com`,
+        password,
+        passwordConfirm: "different",
+      });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
   });
 
   it("rejects duplicate email → 409", async () => {
-    const res = await request(app).post("/v1/auth/register").send({
-      username: `dup2-${uniq()}`,
-      email,
-      password,
-      passwordConfirm: password,
-    });
+    const res = await request(app)
+      .post("/v1/auth/register")
+      .send({
+        username: `dup2-${uniq()}`,
+        email,
+        password,
+        passwordConfirm: password,
+      });
     expect(res.status).toBe(409);
     expect(res.body.error.code).toBe("CONFLICT");
   });
@@ -115,9 +124,16 @@ describe("POST /v1/auth/login", () => {
   it("returns 401 for an inactive account", async () => {
     const inactiveEmail = `inactive-${uniq()}@example.com`;
     await prisma.user.create({
-      data: { username: `inactive-${uniq()}`, email: inactiveEmail, passwordHash: await (await import("argon2")).hash("password123"), isActive: false },
+      data: {
+        username: `inactive-${uniq()}`,
+        email: inactiveEmail,
+        passwordHash: await (await import("argon2")).hash("password123"),
+        isActive: false,
+      },
     });
-    const res = await request(app).post("/v1/auth/login").send({ email: inactiveEmail, password: "password123" });
+    const res = await request(app)
+      .post("/v1/auth/login")
+      .send({ email: inactiveEmail, password: "password123" });
     expect(res.status).toBe(401);
     expect(res.body.error.code).toBe("UNAUTHORIZED");
   });

@@ -63,9 +63,12 @@ describe("executeIdempotent", () => {
     const run = vi.fn(async () => ({ statusCode: 201, body: { id: "c-1", status: "Proposal" } }));
 
     const res = await executeIdempotent({
-      key: KEY, userId: USER, operation: OP,
+      key: KEY,
+      userId: USER,
+      operation: OP,
       requestHash: computeRequestHash({ gig: "g-1" }),
-      adapter, run,
+      adapter,
+      run,
     });
 
     expect(res).toEqual({ outcome: "executed", statusCode: 201, body: { id: "c-1", status: "Proposal" } });
@@ -77,8 +80,22 @@ describe("executeIdempotent", () => {
     const run = vi.fn(async () => ({ statusCode: 201, body: { id: "c-1", status: "Proposal" } }));
     const reqHash = computeRequestHash({ gig: "g-1" });
 
-    const first = await executeIdempotent({ key: KEY, userId: USER, operation: OP, requestHash: reqHash, adapter, run });
-    const second = await executeIdempotent({ key: KEY, userId: USER, operation: OP, requestHash: reqHash, adapter, run });
+    const first = await executeIdempotent({
+      key: KEY,
+      userId: USER,
+      operation: OP,
+      requestHash: reqHash,
+      adapter,
+      run,
+    });
+    const second = await executeIdempotent({
+      key: KEY,
+      userId: USER,
+      operation: OP,
+      requestHash: reqHash,
+      adapter,
+      run,
+    });
 
     expect(first.outcome).toBe("executed");
     expect(second).toEqual({ outcome: "replayed", statusCode: 201, body: { id: "c-1", status: "Proposal" } });
@@ -90,14 +107,22 @@ describe("executeIdempotent", () => {
     const run = vi.fn(async () => ({ statusCode: 201, body: { id: "c-1" } }));
 
     await executeIdempotent({
-      key: KEY, userId: USER, operation: OP,
-      requestHash: computeRequestHash({ gig: "g-1" }), adapter, run,
+      key: KEY,
+      userId: USER,
+      operation: OP,
+      requestHash: computeRequestHash({ gig: "g-1" }),
+      adapter,
+      run,
     });
 
     await expect(
       executeIdempotent({
-        key: KEY, userId: USER, operation: OP,
-        requestHash: computeRequestHash({ gig: "g-2" }), adapter, run,
+        key: KEY,
+        userId: USER,
+        operation: OP,
+        requestHash: computeRequestHash({ gig: "g-2" }),
+        adapter,
+        run,
       }),
     ).rejects.toBeInstanceOf(Conflict);
 
@@ -124,8 +149,13 @@ describe("executeIdempotent", () => {
     });
 
     const res = await executeIdempotent({
-      key: KEY, userId: USER, operation: OP, requestHash: reqHash,
-      adapter, run, now,
+      key: KEY,
+      userId: USER,
+      operation: OP,
+      requestHash: reqHash,
+      adapter,
+      run,
+      now,
     });
 
     expect(res.outcome).toBe("executed");
@@ -136,8 +166,12 @@ describe("executeIdempotent", () => {
   it("keeps a fresh record fresh (not expired) and isExpired flags past TTL", () => {
     const now = new Date("2026-01-01T00:00:00Z");
     const rec = {
-      keyHash: "h", userId: USER, operation: OP, requestHash: "r",
-      statusCode: 201, responseBody: "{}",
+      keyHash: "h",
+      userId: USER,
+      operation: OP,
+      requestHash: "r",
+      statusCode: 201,
+      responseBody: "{}",
       expiresAt: new Date(now.getTime() + 86_400_000),
       createdAt: now,
     };
@@ -173,8 +207,12 @@ describe("executeIdempotent", () => {
     const reqHash = computeRequestHash({ gig: "g-1" });
 
     const res = await executeIdempotent({
-      key: KEY, userId: USER, operation: OP, requestHash: reqHash,
-      adapter: racyAdapter, run,
+      key: KEY,
+      userId: USER,
+      operation: OP,
+      requestHash: reqHash,
+      adapter: racyAdapter,
+      run,
     });
 
     expect(res).toEqual({ outcome: "replayed", statusCode: 200, body: { id: "winner", status: "Active" } });
@@ -203,9 +241,12 @@ describe("executeIdempotent", () => {
 
     await expect(
       executeIdempotent({
-        key: KEY, userId: USER, operation: OP,
+        key: KEY,
+        userId: USER,
+        operation: OP,
         requestHash: computeRequestHash({ gig: "g-1" }),
-        adapter: racyAdapter, run,
+        adapter: racyAdapter,
+        run,
       }),
     ).rejects.toBeInstanceOf(Conflict);
   });

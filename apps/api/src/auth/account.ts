@@ -1,11 +1,6 @@
 import { hash, verify } from "argon2";
 import { prisma } from "@pahoy/db";
-import {
-  Unauthorized,
-  Conflict,
-  PreconditionFailed,
-  NotFound,
-} from "@pahoy/shared";
+import { Unauthorized, Conflict, PreconditionFailed, NotFound } from "@pahoy/shared";
 import type {
   ChangeEmailRequest,
   ChangePasswordRequest,
@@ -32,12 +27,7 @@ export async function changeEmail(userId: string, input: ChangeEmailRequest): Pr
     });
     return toUserResponse(updated);
   } catch (err) {
-    if (
-      err &&
-      typeof err === "object" &&
-      "code" in err &&
-      (err as { code?: string }).code === "P2002"
-    ) {
+    if (err && typeof err === "object" && "code" in err && (err as { code?: string }).code === "P2002") {
       throw new Conflict("That email is already in use");
     }
     throw err;

@@ -48,10 +48,7 @@ export interface CursorResult<T> {
  * Build a cursor result. Pass items already fetched newest-first with a
  * `limit = pageSize + 1` so that `hasMore` is derivable from the extra row.
  */
-export function buildCursorResult<T extends { id: string }>(
-  items: T[],
-  pageSize: number,
-): CursorResult<T> {
+export function buildCursorResult<T extends { id: string }>(items: T[], pageSize: number): CursorResult<T> {
   const hasMore = items.length > pageSize;
   const data = hasMore ? items.slice(0, pageSize) : items;
   const nextCursor = data.length > 0 && hasMore ? data[data.length - 1]!.id : null;
@@ -70,6 +67,7 @@ export function normalizePage({ page = 1, pageSize = DEFAULT_PAGE_SIZE }: PageIn
   offset: number;
 } {
   const safePage = Number.isInteger(page) && page! > 0 ? page! : 1;
-  const safeSize = Number.isInteger(pageSize) && pageSize! > 0 ? Math.min(pageSize!, MAX_PAGE_SIZE) : DEFAULT_PAGE_SIZE;
+  const safeSize =
+    Number.isInteger(pageSize) && pageSize! > 0 ? Math.min(pageSize!, MAX_PAGE_SIZE) : DEFAULT_PAGE_SIZE;
   return { page: safePage, pageSize: safeSize, offset: (safePage - 1) * safeSize };
 }

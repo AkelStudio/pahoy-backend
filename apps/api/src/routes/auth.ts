@@ -17,19 +17,8 @@ import { fromZodError } from "@pahoy/shared";
 import { setETag, parseIfMatch } from "@pahoy/shared/occ";
 import { register, login, getUser } from "../auth/service.js";
 import { rotateRefreshToken, revokeRefreshToken } from "../auth/session.js";
-import {
-  changeEmail,
-  changePassword,
-  deleteAccount,
-  updateLocation,
-} from "../auth/account.js";
-import {
-  totpSetup,
-  totpConfirm,
-  totpVerify,
-  totpDisable,
-  totpRecovery,
-} from "../auth/totp.js";
+import { changeEmail, changePassword, deleteAccount, updateLocation } from "../auth/account.js";
+import { totpSetup, totpConfirm, totpVerify, totpDisable, totpRecovery } from "../auth/totp.js";
 import { requireAuth } from "../middleware/auth.js";
 
 export function createAuthRouter(): Router {

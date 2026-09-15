@@ -17,8 +17,8 @@ describe("buildDistanceQuery", () => {
 
   it("orders by ST_Distance on geography", () => {
     const built = buildDistanceQuery(baseSpec, { limit: 20, offset: 0 });
-    expect(built.sql).toContain('ST_DWithin((u.location)::geography');
-    expect(built.sql).toContain('ST_Distance((u.location)::geography');
+    expect(built.sql).toContain("ST_DWithin((u.location)::geography");
+    expect(built.sql).toContain("ST_Distance((u.location)::geography");
     expect(built.sql).toContain('AS "distanceMeters"');
     expect(built.sql).toMatch(/ORDER BY ST_Distance.* ASC/);
   });
@@ -56,7 +56,7 @@ describe("buildDistanceQuery", () => {
       { limit: 5, offset: 0 },
     );
     expect(built.params[2]).toBe(250);
-    expect(built.sql).toContain('ORDER BY ST_Distance((u.location)::geography, ST_SetSRID');
+    expect(built.sql).toContain("ORDER BY ST_Distance((u.location)::geography, ST_SetSRID");
     expect(built.sql).toContain(', g."createdAt" DESC');
   });
 });
