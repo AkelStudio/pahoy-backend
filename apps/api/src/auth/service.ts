@@ -4,7 +4,7 @@ import { config } from "@pahoy/config";
 import { prisma } from "@pahoy/db";
 import { Unauthorized, Conflict } from "@pahoy/shared";
 import type { RegisterRequest, LoginRequest } from "@pahoy/shared/schemas";
-import { issueTokenPair, signAccessToken, ttlToMs } from "./jwt.js";
+import { hashRefreshToken, issueTokenPair, signAccessToken, ttlToMs } from "./jwt.js";
 import type { UserResponse } from "./user-response.js";
 
 export interface TokenPairAndUser {
@@ -56,7 +56,7 @@ export async function register(input: RegisterRequest): Promise<TokenPairAndUser
   const tokens = issueTokenPair(created.id, created.username);
   await prisma.refreshToken.create({
     data: {
-      tokenHash: tokens.refreshHash,
+      tokenHash: hashRefreshToken(tokens.refreshToken),
       userId: created.id,
       familyId: randomUUID(),
       expiresAt: new Date(Date.now() + ttlToMs(config.JWT_REFRESH_TTL)),
@@ -93,7 +93,7 @@ export async function login(input: LoginRequest): Promise<LoginResult> {
   const tokens = issueTokenPair(user.id, user.username);
   await prisma.refreshToken.create({
     data: {
-      tokenHash: tokens.refreshHash,
+      tokenHash: hashRefreshToken(tokens.refreshToken),
       userId: user.id,
       familyId: randomUUID(),
       expiresAt: new Date(Date.now() + ttlToMs(config.JWT_REFRESH_TTL)),

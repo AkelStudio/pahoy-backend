@@ -93,7 +93,7 @@ async function rotate(
   await prisma.refreshToken.create({
     data: {
       id: newId,
-      tokenHash: tokens.refreshHash,
+      tokenHash: hashRefreshToken(tokens.refreshToken),
       userId,
       familyId: presented.familyId,
       expiresAt: presented.expiresAt, // same absolute expiry (no sliding)

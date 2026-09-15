@@ -62,17 +62,19 @@ export function verifyAccessToken(token: string): AccessTokenPayload | null {
   }
 }
 
-/** Build a token pair: generates a raw refresh + its hash, returns both along with the access token. */
-export function issueTokenPair(
-  userId: string,
-  username: string,
-): TokenPair & { rawRefresh: string; refreshHash: string } {
-  const rawRefresh = generateRefreshToken();
+/**
+ * Issue an access token + a new raw refresh token.
+ *
+ * SECURITY: this returns ONLY the client-facing fields. Callers persist the
+ * refresh token via `hashRefreshToken(tokens.refreshToken)`; the hash is
+ * deliberately NOT part of this object so it can never leak when a response is
+ * built by spreading the pair (see ADR 0010 / regression tests in
+ * `auth/response-shape.integration.test.ts`).
+ */
+export function issueTokenPair(userId: string, username: string): TokenPair {
   return {
     accessToken: signAccessToken(userId, username),
-    refreshToken: rawRefresh,
-    rawRefresh,
-    refreshHash: sha256Hex(rawRefresh),
+    refreshToken: generateRefreshToken(),
   };
 }
 
