@@ -2,7 +2,7 @@
 
 Location-aware freelancing marketplace backend written on **Node.js 24 + TypeScript** as a modular monolith + Socket.IO gateway, following a **Spec-Driven Development (SDD)** lifecycle.
 
-> **Status:** implementation in progress (SDD phase 1–2 complete and approved). T01–T23 landed: monorepo scaffold, `@pahoy/config`, `@pahoy/db` (Prisma 7 schema + PostGIS + geo helper + chat store), `@pahoy/shared` (errors, pagination, OCC, schemas + OpenAPI, idempotency, chat core), `apps/api` (health + full auth incl. TOTP, media, profiles, skills, gigs, contracts, reviews, talents, chat), and `apps/gateway` (Socket.IO JWT handshake, room membership, messages + typing + presence, Redis adapter). The stack and layout below are the target per the approved design.
+> **Status:** implementation in progress (SDD phase 1–2 complete and approved). T01–T24 landed: monorepo scaffold, `@pahoy/config`, `@pahoy/db` (Prisma 7 schema + PostGIS + geo helper + chat store), `@pahoy/shared` (errors, pagination, OCC, schemas + OpenAPI, idempotency, chat core), `apps/api` (health + full auth incl. TOTP, media, profiles, skills, gigs, contracts, reviews, talents, chat), `apps/gateway` (Socket.IO handshake, rooms, messages, typing, presence), and **infra** (Dockerfiles + docker-compose + nginx). The stack and layout below are the target per the approved design.
 
 ## Documentation / source of truth
 
@@ -58,12 +58,18 @@ pahoy-backend/
 
 ## Setup
 
-`infra/docker-compose.yml` (T24) will provide PostGIS, Redis, MinIO, `api`, `gateway`, and an API `migrate` service (`prisma migrate deploy` + `prisma db seed`). Copy `.env.example` to `.env` to configure the required keys.
-
-Until infra lands, the DB package is run directly:
+`infra/docker-compose.yml` provides PostGIS, Redis, MinIO, a one-shot `migrate` service (`prisma migrate deploy` + `prisma db seed`), `api`, `gateway`, and nginx (`/v1` + `/socket.io`):
 
 ```bash
-# from packages/db, with DATABASE_URL pointing at a PostGIS instance
+docker compose -f infra/docker-compose.yml up --build
+# nginx → http://localhost:8080 ; api → :4000 ; gateway → :4001 ; minio console → :9001
+```
+
+> ⚠️ The comprehensive migration set is generated at **T27**; until then the `migrate` service applies only the initial migration, so a from-scratch compose smoke is fully valid only after T27.
+
+Optionally run the DB package directly (with `DATABASE_URL` pointing at a PostGIS instance):
+
+```bash
 pnpm db:generate   # generate the Prisma client (into src/generated, git-ignored)
 pnpm db:migrate    # prisma migrate dev — apply migrations
 pnpm db:seed       # prisma db seed — reserved anonymous user

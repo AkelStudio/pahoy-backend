@@ -1,0 +1,34 @@
+# Shared build context: repository root (see infra/docker-compose.yml `build.context: ..`)
+# syntax=docker/dockerfile:1
+
+FROM node:24-bookworm-slim AS base
+
+# argon2 is a native module; prisma needs openssl.
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+RUN corepack enable
+
+WORKDIR /app
+
+# Workspace manifests first for better layer caching.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json apps/api/
+COPY apps/gateway/package.json apps/gateway/
+COPY packages/config/package.json packages/config/
+COPY packages/db/package.json packages/db/
+COPY packages/shared/package.json packages/shared/
+
+RUN pnpm install --frozen-lockfile
+
+# Sources + Prisma schema; generate the client into packages/db/src/generated.
+COPY . .
+# `prisma.config.ts` requires DATABASE_URL to resolve; a placeholder is enough to generate.
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" pnpm --filter @pahoy/db db:generate
+
+ENV NODE_ENV=production
+EXPOSE 4000
+
+# Runtime uses tsx (the workspace emits no JS; `tsc` is typecheck-only).
+CMD ["pnpm", "--filter", "@pahoy/api", "exec", "tsx", "src/index.ts"]

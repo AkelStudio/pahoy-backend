@@ -1,0 +1,30 @@
+# Shared build context: repository root (see infra/docker-compose.yml `build.context: ..`)
+# syntax=docker/dockerfile:1
+
+FROM node:24-bookworm-slim AS base
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends python3 make g++ openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+RUN corepack enable
+
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/api/package.json apps/api/
+COPY apps/gateway/package.json apps/gateway/
+COPY packages/config/package.json packages/config/
+COPY packages/db/package.json packages/db/
+COPY packages/shared/package.json packages/shared/
+
+RUN pnpm install --frozen-lockfile
+
+COPY . .
+# `prisma.config.ts` requires DATABASE_URL to resolve; a placeholder is enough to generate.
+RUN DATABASE_URL="postgresql://build:build@localhost:5432/build" pnpm --filter @pahoy/db db:generate
+
+ENV NODE_ENV=production
+EXPOSE 4001
+
+CMD ["pnpm", "--filter", "@pahoy/gateway", "exec", "tsx", "src/index.ts"]

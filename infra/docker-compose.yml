@@ -1,0 +1,143 @@
+# PaHoy dev/prod-like stack (design §9 / T24).
+# Usage: docker compose -f infra/docker-compose.yml up --build
+#
+# NOTE: `migrate` runs `prisma migrate deploy`, but the comprehensive migration
+# set is generated at T27. Until then only the initial migration is applied, so
+# the full end-to-end smoke is validated after T27.
+
+name: pahoy
+
+services:
+  postgis:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-pahoy}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-pahoy}
+      POSTGRES_DB: ${POSTGRES_DB:-pahoy}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgis-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-pahoy} -d ${POSTGRES_DB:-pahoy}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    image: minio/minio:latest
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-minioadmin}
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD", "mc", "ready", "local"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  # One-shot: apply migrations then seed the anonymous replacement user.
+  migrate:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    command:
+      - sh
+      - -c
+      - >-
+        pnpm --filter @pahoy/db exec prisma migrate deploy &&
+        pnpm --filter @pahoy/db db:seed
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pahoy}:${POSTGRES_PASSWORD:-pahoy}@postgis:5432/${POSTGRES_DB:-pahoy}?schema=public
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret-at-least-32-chars}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-change-me-to-another-long-random-secret-32-chars}
+    depends_on:
+      postgis:
+        condition: service_healthy
+
+  api:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.api
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pahoy}:${POSTGRES_PASSWORD:-pahoy}@postgis:5432/${POSTGRES_DB:-pahoy}?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret-at-least-32-chars}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-change-me-to-another-long-random-secret-32-chars}
+      S3_ENDPOINT: http://minio:9000
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "4000:4000"
+    depends_on:
+      postgis:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4000/v1/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  gateway:
+    build:
+      context: ..
+      dockerfile: infra/Dockerfile.gateway
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      GATEWAY_PORT: 4001
+      DATABASE_URL: postgresql://${POSTGRES_USER:-pahoy}:${POSTGRES_PASSWORD:-pahoy}@postgis:5432/${POSTGRES_DB:-pahoy}?schema=public
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret-at-least-32-chars}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-change-me-to-another-long-random-secret-32-chars}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+    ports:
+      - "4001:4001"
+    depends_on:
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      # Socket.IO polling handshake reachable ⇒ gateway is up.
+      test: ["CMD-SHELL", "node -e \"fetch('http://localhost:4001/socket.io/?EIO=4&transport=polling').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  nginx:
+    image: nginx:alpine
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "8080:80"
+    depends_on:
+      api:
+        condition: service_healthy
+      gateway:
+        condition: service_healthy
+
+volumes:
+  postgis-data:
+  minio-data:

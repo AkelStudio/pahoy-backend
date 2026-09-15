@@ -1,9 +1,9 @@
+import { Redis } from "ioredis";
 import { prisma } from "@pahoy/db";
+import { config } from "@pahoy/config";
 import type { HealthProbe } from "./health.js";
 
-/**
- * DB probe: `SELECT 1` via the pg-adapter-backed Prisma client.
- */
+/** DB probe: `SELECT 1` via the pg-adapter-backed Prisma client. */
 export const dbProbe: HealthProbe = {
   name: "db",
   async check() {
@@ -12,11 +12,25 @@ export const dbProbe: HealthProbe = {
   },
 };
 
-/**
- * Build a Redis probe once the shared ioredis abstraction exists (deferred to
- * the Redis task). Until then, callers may inject any check; the default app
- * factory only checks DB, so readiness doesn't report a false Redis "down".
- */
+// Lazily created so importing/using `defaultProbes()` never opens a connection
+// unless readiness is actually probed.
+let redisClient: Redis | undefined;
+
+function getRedis(): Redis {
+  redisClient ??= new Redis(config.REDIS_URL, { maxRetriesPerRequest: 1 });
+  return redisClient;
+}
+
+/** Redis probe: `PING`. */
+export const redisProbe: HealthProbe = {
+  name: "redis",
+  async check() {
+    const pong = await getRedis().ping();
+    return pong === "PONG";
+  },
+};
+
+/** Build a Redis probe around an arbitrary ping (useful for tests/DI). */
 export function makeRedisProbe(ping: () => Promise<unknown>): HealthProbe {
   return {
     name: "redis",
@@ -27,7 +41,16 @@ export function makeRedisProbe(ping: () => Promise<unknown>): HealthProbe {
   };
 }
 
-/** Default probes used when none are injected. */
+/** Default probes: DB + Redis (design §5.1 / F-HLTH-2). */
 export function defaultProbes(): HealthProbe[] {
-  return [dbProbe];
+  return [dbProbe, redisProbe];
+}
+
+/** Close the lazily-created Redis client (graceful shutdown). */
+export async function closeProbes(): Promise<void> {
+  if (redisClient) {
+    const client = redisClient;
+    redisClient = undefined;
+    await client.quit();
+  }
 }
