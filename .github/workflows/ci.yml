@@ -33,18 +33,6 @@ jobs:
         options: >-
           --health-cmd "redis-cli ping"
           --health-interval 5s --health-timeout 3s --health-retries 20
-      minio:
-        # Docker Hub's `minio/minio` was removed; MinIO publishes to Quay.
-        image: quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z
-        env:
-          MINIO_ROOT_USER: minioadmin
-          MINIO_ROOT_PASSWORD: minioadmin
-        ports:
-          - 9000:9000
-        options: >-
-          server /data
-          --health-cmd "curl -fsS http://localhost:9000/minio/health/live"
-          --health-interval 5s --health-timeout 5s --health-retries 20
 
     env:
       DATABASE_URL: postgresql://pahoy:pahoy@localhost:5432/pahoy?schema=public
@@ -71,6 +59,25 @@ jobs:
 
       - name: Install
         run: pnpm install --frozen-lockfile
+
+      # MinIO requires the `server /data` command. A GitHub Actions `services:`
+      # entry cannot express a container command (@see options are docker-create
+      # flags and the image is appended last, so `server` would be read as the
+      # image), so start it as a background container and wait for liveness.
+      - name: Start MinIO (S3)
+        run: |
+          docker run -d --name minio \
+            -p 9000:9000 \
+            -e MINIO_ROOT_USER=minioadmin \
+            -e MINIO_ROOT_PASSWORD=minioadmin \
+            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+          for i in $(seq 1 30); do
+            if curl -fsS http://localhost:9000/minio/health/live >/dev/null; then
+              echo "MinIO is ready"; exit 0
+            fi
+            sleep 2
+          done
+          echo "MinIO did not become ready"; docker logs minio; exit 1
 
       - name: Lint
         run: pnpm -r lint
