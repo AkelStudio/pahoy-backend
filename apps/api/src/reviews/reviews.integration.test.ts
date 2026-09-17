@@ -41,7 +41,7 @@ beforeAll(async () => {
   const gig = await request(app)
     .post("/v1/gigs/create")
     .set("Authorization", `Bearer ${talent.accessToken}`)
-    .send({ name: "Review Gig", description: "d", price: "500", priceType: "Fixed" });
+    .send({ name: "Review Gig", description: "d", price: "500", priceType: "Fixed", currency: "USD" });
   expect(gig.status).toBe(201);
 
   const proposal = await request(app)

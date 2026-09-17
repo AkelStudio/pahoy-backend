@@ -92,6 +92,7 @@ describe("end-to-end marketplace journey", () => {
         description: "3 concepts",
         price: "1500",
         priceType: "Fixed",
+        currency: "USD",
         tags: ["design"],
       });
     expect(gig.status).toBe(201);

@@ -553,7 +553,8 @@
           "name",
           "description",
           "price",
-          "priceType"
+          "priceType",
+          "currency"
         ]
       },
       "GigUpdateRequest": {
@@ -3816,7 +3817,8 @@
                   "name",
                   "description",
                   "price",
-                  "priceType"
+                  "priceType",
+                  "currency"
                 ]
               }
             }

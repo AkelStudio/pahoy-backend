@@ -42,7 +42,7 @@ async function createGig(owner: Account, name: string, price = "1500", currency?
       description: `${name} desc`,
       price,
       priceType: "Fixed",
-      ...(currency ? { currency } : {}),
+      currency: currency ?? "USD",
     });
   expect(res.status).toBe(201);
   return res.body.id as string;

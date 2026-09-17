@@ -417,7 +417,9 @@ All require `Bearer` auth unless noted.
 
 - `GET /v1/gigs/list?talent=<talentId>`
 - `GET /v1/gigs/retrieve/:gigId` → gig + `talentInfo` (`location: [lon,lat]`)
-- `POST /v1/gigs/create` `{ name, description, price, priceType, tags?, … }`
+- `POST /v1/gigs/create` `{ name, description, price, priceType, currency, tags?, … }`
+  (`currency` is required: `"USD" | "VES" | "PEN"`; the list is served by
+  `GET /v1/currencies`)
 - `PATCH /v1/gigs/update/:gigId` (+`If-Match`)
 - `DELETE /v1/gigs/delete/:gigId` (+`If-Match`) → 204
 - `GET /v1/gigs/search?latitude=&longitude=&radiusMeters=&text=` (active only)

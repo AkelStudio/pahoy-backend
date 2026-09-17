@@ -117,20 +117,22 @@ describe("price as string-decimal (NFR-9)", () => {
       description: "A logo",
       price: "1500.00",
       priceType: "Fixed",
+      currency: "USD",
     });
     expect(ok.success).toBe(true);
     const bad = gigCreateRequestSchema.safeParse({
       name: "Logo",
       price: 1500, // number, not string
       priceType: "Fixed",
+      currency: "USD",
     });
     expect(bad.success).toBe(false);
   });
 
-  it("accepts a known currency and rejects unknown ones", () => {
+  it("requires a known currency on gig create and rejects unknown ones", () => {
     const base = { name: "Logo", description: "A logo", price: "10", priceType: "Fixed" };
     expect(gigCreateRequestSchema.safeParse({ ...base, currency: "VES" }).success).toBe(true);
-    expect(gigCreateRequestSchema.safeParse(base).success).toBe(true); // optional until B4
+    expect(gigCreateRequestSchema.safeParse(base).success).toBe(false); // required
     expect(gigCreateRequestSchema.safeParse({ ...base, currency: "EUR" }).success).toBe(false);
     expect(currencySchema.safeParse("PEN").success).toBe(true);
     expect(currencySchema.safeParse("USD").success).toBe(true);

@@ -34,7 +34,7 @@ async function createGig(): Promise<string> {
   const res = await request(app)
     .post("/v1/gigs/create")
     .set("Authorization", `Bearer ${talent.accessToken}`)
-    .send({ name: "Accept Gig", description: "d", price: "1000", priceType: "Fixed" });
+    .send({ name: "Accept Gig", description: "d", price: "1000", priceType: "Fixed", currency: "USD" });
   expect(res.status).toBe(201);
   return res.body.id as string;
 }

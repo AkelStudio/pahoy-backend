@@ -51,6 +51,7 @@ async function createGigBody(overrides: Record<string, unknown> = {}): Promise<r
       description: "Custom logo",
       price: "1500",
       priceType: "Fixed",
+      currency: "USD",
       tags: ["design", "branding"],
       ...overrides,
     });
@@ -91,6 +92,15 @@ describe("POST /v1/gigs/create", () => {
 
   it("rejects an unknown currency → 422", async () => {
     const res = await createGigBody({ currency: "EUR" });
+    expect(res.status).toBe(422);
+    expect(res.body.error.details.currency).toBeDefined();
+  });
+
+  it("requires a currency → 422", async () => {
+    const res = await request(app)
+      .post("/v1/gigs/create")
+      .set("Authorization", `Bearer ${owner.accessToken}`)
+      .send({ name: "No currency", description: "d", price: "10", priceType: "Fixed" });
     expect(res.status).toBe(422);
     expect(res.body.error.details.currency).toBeDefined();
   });

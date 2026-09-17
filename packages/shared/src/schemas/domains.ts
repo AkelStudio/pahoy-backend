@@ -74,7 +74,7 @@ export const gigCreateRequestSchema = z.object({
   gigThirdImg: z.string().optional(),
   price: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "price must be a positive decimal string"),
   priceType: z.enum(["Fixed", "Hourly"]),
-  currency: currencySchema.optional(),
+  currency: currencySchema,
   tags: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
   isActive: z.boolean().optional(),
 });
