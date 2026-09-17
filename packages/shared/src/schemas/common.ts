@@ -208,10 +208,19 @@ export const socketRoomPayloadSchema = z.object({
 
 /* --------------------- Media (§5.4) --------------------- */
 
+/** Absolute schema ceiling for a declared upload size; per-type caps live in the service. */
+export const MAX_MEDIA_BYTES = 50 * 1024 * 1024;
+
 export const mediaPresignRequestSchema = z.object({
   key: z.string().optional(),
   contentType: z.string().min(1),
   scope: mediaScopeSchema,
+  /**
+   * Exact byte size of the object to store. When present the presigned PUT is
+   * signed with this `Content-Length`, so a larger body is rejected at storage
+   * time. Optional during rollout; becomes required in the follow-up task.
+   */
+  size: z.number().int().positive().max(MAX_MEDIA_BYTES).optional(),
 });
 
 /* --------------------- TOTP setup (§5.3) --------------------- */

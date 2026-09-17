@@ -388,6 +388,12 @@
               "gig",
               "message"
             ]
+          },
+          "size": {
+            "type": "integer",
+            "minimum": 0,
+            "exclusiveMinimum": true,
+            "maximum": 52428800
           }
         },
         "required": [
@@ -2461,6 +2467,12 @@
                       "gig",
                       "message"
                     ]
+                  },
+                  "size": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "exclusiveMinimum": true,
+                    "maximum": 52428800
                   }
                 },
                 "required": [

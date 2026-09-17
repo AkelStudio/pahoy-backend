@@ -84,6 +84,36 @@ describe("POST /v1/media/presign", () => {
     expect(put.status).toBe(200);
   });
 
+  it("accepts a declared size and signs it into the presigned PUT", async () => {
+    const bytes = 2048;
+    const res = await request(app)
+      .post("/v1/media/presign")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ contentType: "image/png", scope: "gig", size: bytes });
+    expect(res.status).toBe(200);
+
+    const signedHeaders = new URL(res.body.url).searchParams.get("X-Amz-SignedHeaders");
+    expect(signedHeaders).toContain("content-length");
+
+    // Exact declared size is accepted…
+    const exact = await fetch(res.body.url, { method: "PUT", body: Buffer.alloc(bytes) });
+    expect(exact.status).toBe(200);
+
+    // …but a larger body is rejected at storage time (signature mismatch).
+    const larger = await fetch(res.body.url, { method: "PUT", body: Buffer.alloc(bytes + 64) });
+    expect(larger.ok).toBe(false);
+  });
+
+  it("rejects a declared size over the per-type cap → 422", async () => {
+    const res = await request(app)
+      .post("/v1/media/presign")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ contentType: "image/png", scope: "gig", size: 10 * 1024 * 1024 + 1 });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(res.body.error.details.size).toBeDefined();
+  });
+
   it("rejects a disallowed content type → 422", async () => {
     const res = await request(app)
       .post("/v1/media/presign")

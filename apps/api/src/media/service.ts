@@ -114,7 +114,7 @@ export interface MediaUploadRef {
  */
 export async function presignUpload(
   userId: string,
-  input: { key?: string; contentType: string; scope: MediaScope },
+  input: { key?: string; contentType: string; scope: MediaScope; size?: number },
 ): Promise<MediaUploadRef> {
   // Allow-list + size gating.
   if (!ALLOWED_CONTENT_TYPES.has(input.contentType)) {
@@ -124,6 +124,14 @@ export async function presignUpload(
   }
   const maxSize = maxSizeFor(input.contentType);
 
+  // A declared size is checked against the per-type cap and signed into the PUT
+  // (authoritative storage ceiling); without it, behaviour is unchanged.
+  if (input.size !== undefined && input.size > maxSize) {
+    throw new ValidationError({
+      size: [`must be ≤ ${maxSize} bytes for ${input.contentType}`],
+    });
+  }
+
   // Build the object key: user-namespaced, client key sanitized if provided.
   const objectKey = buildObjectKey(userId, input.scope, input.key, input.contentType);
 
@@ -131,7 +139,8 @@ export async function presignUpload(
     Bucket: config.S3_BUCKET,
     Key: objectKey,
     ContentType: input.contentType,
-    // Presigned PUT carries a ContentLength ceiling via the signed header.
+    // S3/MinIO reject a body whose Content-Length differs from the signed value.
+    ...(input.size !== undefined ? { ContentLength: input.size } : {}),
   });
 
   const url = await getSignedUrl(s3, command, { expiresIn: config.S3_PRESIGN_TTL });
