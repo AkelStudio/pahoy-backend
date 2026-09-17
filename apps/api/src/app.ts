@@ -16,6 +16,7 @@ import { createContractsRouter } from "./routes/contracts.js";
 import { createReviewsRouter } from "./routes/reviews.js";
 import { createTalentsRouter } from "./routes/talents.js";
 import { createChatRouter } from "./routes/chat.js";
+import { createCurrenciesRouter } from "./routes/currencies.js";
 import { NotFound } from "@pahoy/shared";
 
 export interface CreateAppOptions {
@@ -72,6 +73,7 @@ export function createApp(options: CreateAppOptions = {}): Express {
   v1.use("/reviews", createReviewsRouter());
   v1.use("/talents", createTalentsRouter());
   v1.use("/chat", createChatRouter());
+  v1.use("/currencies", createCurrenciesRouter());
   app.use("/v1", v1);
 
   // --- 404 for unknown routes incl. trailing-slash variants (NFR-2) ---

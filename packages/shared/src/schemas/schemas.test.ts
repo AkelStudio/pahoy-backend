@@ -19,6 +19,8 @@ import {
   geoPointSchema,
 } from "../schemas/index.js";
 import { contractStatusSchema, priceTypeSchema, currencySchema } from "../enums.js";
+import { CURRENCY_CATALOG } from "../currencies.js";
+import { currencyListResponseSchema } from "./responses.js";
 
 describe("auth schemas", () => {
   it("register accepts valid credentials", () => {
@@ -152,6 +154,11 @@ describe("enums are English", () => {
   it("contract update strips currency (immutable)", () => {
     const parsed = contractUpdateRequestSchema.parse({ status: "Active", currency: "USD" });
     expect("currency" in parsed).toBe(false);
+  });
+
+  it("the currency catalog describes every enum value and matches the response schema", () => {
+    expect(CURRENCY_CATALOG.map((c) => c.code)).toEqual(["USD", "VES", "PEN"]);
+    expect(currencyListResponseSchema.safeParse({ data: CURRENCY_CATALOG }).success).toBe(true);
   });
 });
 

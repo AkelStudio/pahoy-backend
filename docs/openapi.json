@@ -1518,6 +1518,59 @@
         }
       }
     },
+    "/currencies": {
+      "get": {
+        "summary": "Available currencies for pricing",
+        "responses": {
+          "200": {
+            "description": "Currency catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "code": {
+                            "type": "string",
+                            "enum": [
+                              "USD",
+                              "VES",
+                              "PEN"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "symbol": {
+                            "type": "string"
+                          },
+                          "inlineName": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "code",
+                          "label",
+                          "symbol",
+                          "inlineName"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/register": {
       "post": {
         "summary": "Register a user (creates User + Profile + ClientProfile + TalentProfile)",

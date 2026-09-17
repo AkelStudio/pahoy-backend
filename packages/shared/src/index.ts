@@ -10,4 +10,5 @@ export * as chat from "./chat/index.js";
 export * from "./errors/index.js";
 export * from "./constants.js";
 export * from "./enums.js";
+export * from "./currencies.js";
 export * from "./types.js";

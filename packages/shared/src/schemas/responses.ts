@@ -1,6 +1,17 @@
 import { z } from "zod";
 import { contractStatusSchema, priceTypeSchema, currencySchema } from "../enums.js";
 
+/* --------------------- Currency catalog --------------------- */
+
+export const currencyInfoSchema = z.object({
+  code: currencySchema,
+  label: z.string(),
+  symbol: z.string(),
+  inlineName: z.string(),
+});
+
+export const currencyListResponseSchema = z.object({ data: z.array(currencyInfoSchema) });
+
 /** JSON envelope used by all list endpoints (page-number). */
 export const pageMetaSchema = z.object({
   page: z.number().int(),

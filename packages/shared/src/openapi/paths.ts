@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { registry } from "./registry.js";
-import { pageEnvelopeSchema, cursorEnvelopeSchema } from "../schemas/responses.js";
+import { pageEnvelopeSchema, cursorEnvelopeSchema, currencyListResponseSchema } from "../schemas/responses.js";
 import type { RouteConfig } from "@asteasolutions/zod-to-openapi";
 
 /** Bearer auth security requirement reference. */
@@ -47,6 +47,13 @@ register("get", "/health/ready", {
     200: { description: "Ready" },
     503: { description: "Dependency down" },
   },
+});
+
+/* --------------------- Currencies --------------------- */
+register("get", "/currencies", {
+  public: true,
+  summary: "Available currencies for pricing",
+  responses: { 200: { description: "Currency catalog", schema: currencyListResponseSchema } },
 });
 
 /* --------------------- Auth --------------------- */
