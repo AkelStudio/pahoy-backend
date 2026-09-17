@@ -90,19 +90,17 @@ jobs:
       - name: Typecheck
         run: pnpm -r typecheck
 
-      - name: Apply migrations
-        run: pnpm --filter @pahoy/db exec prisma migrate deploy
+      # No migrations while the platform is local-dev only (ADR 0007 amendment):
+      # apply schema.prisma directly, bootstrapping the raw SQL `db push` cannot
+      # express (extensions + the lower(email) expression unique index).
+      - name: Apply schema
+        run: |
+          psql "$DATABASE_URL" -c 'CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS citext;'
+          pnpm --filter @pahoy/db exec prisma db push
+          psql "$DATABASE_URL" -c 'CREATE UNIQUE INDEX IF NOT EXISTS "uq_user_email_lower" ON "User" (lower(email::text));'
 
       - name: Seed
         run: pnpm --filter @pahoy/db db:seed
-
-      # Drift gate: the live DB (built by migrations) must match schema.prisma.
-      # NOTE: the task brief wrote `--from-config-datasource --to-config-datasource`
-      # (a datasource-vs-itself no-op). We use the meaningful form
-      # `--from-config-datasource --to-schema <schema>` so real drift fails the build.
-      - name: Migration drift check
-        working-directory: packages/db
-        run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
 
       - name: Format check
         run: pnpm format:check

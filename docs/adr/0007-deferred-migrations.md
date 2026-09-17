@@ -35,3 +35,21 @@ re-added by hand (`CREATE EXTENSION postgis` / `citext` at the top;
 seeded, and the full suite passes; the CI drift gate
 (`prisma migrate diff --from-config-datasource --to-schema`) reports **no
 difference**, and the from-scratch `docker compose up` smoke passes.
+
+## Amendment (2026-09-17) — local-dev stage: no migrations
+
+The platform is not production-ready and holds only local development data, so
+migration files are **not** created at this stage. `schema.prisma` evolves and is
+applied directly with `prisma db push`; existing local data may be reset.
+
+Consequences:
+
+- CI applies the schema with `prisma db push`, after bootstrapping the raw SQL it
+  cannot express: `CREATE EXTENSION postgis` / `citext` and the
+  `uq_user_email_lower` expression unique index.
+- The `prisma migrate diff` drift gate is **removed** until migrations resume.
+- `packages/db` gains a `db:push` script. `db:generate` is still required after a
+  schema change: this repo generates the client to a custom output path and
+  `db push` does **not** regenerate it.
+- The single `init` migration stays in the tree for history only; CI no longer
+  applies it.
