@@ -10,6 +10,7 @@ import {
   ttlToMs,
   type AccessTokenPayload,
 } from "./jwt.js";
+import { toUserResponse } from "./service.js";
 
 const secretKey = Buffer.from(config.TOTP_ENCRYPTION_KEY.slice(0, 32), "utf8"); // AES-256 key
 const encoder = new TextEncoder();
@@ -182,16 +183,7 @@ export async function totpVerify(
   return {
     accessToken: signAccessToken(user.id, user.username),
     refreshToken: rawRefresh,
-    user: {
-      id: user.id,
-      username: user.username,
-      email: user.email,
-      isStaff: user.isStaff,
-      isActive: user.isActive,
-      location: null,
-      createdAt: user.createdAt.toISOString(),
-      version: user.version,
-    },
+    user: await toUserResponse(user),
   };
 }
 

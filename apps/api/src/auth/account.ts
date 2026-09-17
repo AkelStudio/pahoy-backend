@@ -25,7 +25,7 @@ export async function changeEmail(userId: string, input: ChangeEmailRequest): Pr
       where: { id: userId },
       data: { email: input.newEmail },
     });
-    return toUserResponse(updated);
+    return await toUserResponse(updated);
   } catch (err) {
     if (err && typeof err === "object" && "code" in err && (err as { code?: string }).code === "P2002") {
       throw new Conflict("That email is already in use");
@@ -121,7 +121,7 @@ export async function updateLocation(
 
   const updated = await prisma.user.findUnique({ where: { id: userId } });
   if (!updated) throw new NotFound("Account not found");
-  return toUserResponse(updated);
+  return await toUserResponse(updated);
 }
 
 /** Verify a plaintext password against an argon2 hash, else 401. */

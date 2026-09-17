@@ -5,6 +5,7 @@ import { prisma } from "@pahoy/db";
 import { Unauthorized, Conflict } from "@pahoy/shared";
 import type { RegisterRequest, LoginRequest } from "@pahoy/shared/schemas";
 import { hashRefreshToken, issueTokenPair, signAccessToken, ttlToMs } from "./jwt.js";
+import { readUserLocation } from "./user-location.js";
 import type { UserResponse } from "./user-response.js";
 
 export interface TokenPairAndUser {
@@ -63,7 +64,7 @@ export async function register(input: RegisterRequest): Promise<TokenPairAndUser
     },
   });
 
-  return { ...tokens, user: toUserResponse(created) };
+  return { ...tokens, user: await toUserResponse(created) };
 }
 
 /**
@@ -100,18 +101,21 @@ export async function login(input: LoginRequest): Promise<LoginResult> {
     },
   });
 
-  return { ...tokens, user: toUserResponse(user) };
+  return { ...tokens, user: await toUserResponse(user) };
 }
 
 /** Current authenticated user (GET /v1/auth/user). */
 export async function getUser(userId: string): Promise<UserResponse> {
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new Unauthorized("Account not found");
-  return toUserResponse(user);
+  return await toUserResponse(user);
 }
 
-/** Serialize a User row to the public response (never passwordHash; withhold isAnonymous). */
-export function toUserResponse(user: {
+/**
+ * Serialize a User row to the public response (never passwordHash; withhold
+ * isAnonymous). Reads the stored PostGIS location as `[longitude, latitude]`.
+ */
+export async function toUserResponse(user: {
   id: string;
   username: string;
   email: string;
@@ -119,13 +123,12 @@ export function toUserResponse(user: {
   isActive: boolean;
   createdAt: Date;
   version: number;
-}): UserResponse {
+}): Promise<UserResponse> {
   return {
     id: user.id,
     username: user.username,
     email: user.email,
-    // location is PostGIS geometry — exposed via geo query endpoints (design §3.3).
-    location: null,
+    location: await readUserLocation(user.id),
     isStaff: user.isStaff,
     isActive: user.isActive,
     createdAt: user.createdAt.toISOString(),

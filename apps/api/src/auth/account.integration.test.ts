@@ -190,12 +190,22 @@ describe("PATCH /v1/auth/update-location (OCC)", () => {
     expect(res.status).toBe(200);
     expect(res.body.version).toBe(account.user.version + 1);
     expect(res.headers.etag).toBe(`v${account.user.version + 1}`);
+    // Regression: the response must expose the stored location as [lon, lat]
+    // (previously `toUserResponse` hardcoded `location: null`).
+    expect(res.body.location).toEqual([-99.1332, 19.4326]);
 
     // Location written as PostGIS geometry — verify via raw query.
     const locRows = await prisma.$queryRaw<Array<{ hasLoc: boolean }>>`
       SELECT ST_X("location") IS NOT NULL AS "hasLoc" FROM "User" WHERE id = ${account.user.id}
     `;
     expect(locRows[0]?.hasLoc).toBe(true);
+
+    // Reads agree with the write: GET /auth/user and login both return it.
+    const me = await request(app).get("/v1/auth/user").set("Authorization", `Bearer ${account.accessToken}`);
+    expect(me.body.location).toEqual([-99.1332, 19.4326]);
+
+    const login = await request(app).post("/v1/auth/login").send({ email: account.user.email, password });
+    expect(login.body.user.location).toEqual([-99.1332, 19.4326]);
   });
 
   it("returns 428 when If-Match is missing", async () => {

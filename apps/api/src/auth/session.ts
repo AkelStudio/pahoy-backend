@@ -101,7 +101,7 @@ async function rotate(
     },
   });
 
-  return { ...tokens, user: toUserResponse(user) };
+  return { ...tokens, user: await toUserResponse(user) };
 }
 
 /** Logout: revoke the presented refresh token (204). */
