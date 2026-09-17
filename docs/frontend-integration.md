@@ -357,6 +357,34 @@ your user namespace; do not invent keys.
 > `http://localhost:9000` (MinIO). Just `PUT` to the returned `url` as-is; never
 > rewrite its host, or the signature will not match.
 
+### Displaying uploaded media
+
+`key` is an **S3 object key**, not a URL — never prepend your own origin or the
+S3 host. The API serves reads itself (ADR 0011):
+
+```
+GET  {API_BASE}/v1/media/{key}      e.g. /v1/media/<userId>/profile/<file>.jpg
+→    302 Location: <short-lived presigned URL>   (follow redirects)
+```
+
+```tsx
+// profile & gig images are public marketplace content — plain <img> works
+<img src={`${API_BASE}/v1/media/${profilePic}`} alt="" />
+```
+
+| Scope            | Auth on read        | Client note                                                                          |
+| ---------------- | ------------------- | ------------------------------------------------------------------------------------ |
+| `profile`, `gig` | none                | `<img src="…">` works directly                                                       |
+| `message`        | **Bearer required** | chat attachments are private — fetch with your `api()` wrapper (then use a blob URL) |
+
+Notes:
+
+- Do **not** build image URLs as `/<key>` or `http://minio:9000/<key>` — the
+  first hits your dev server (SPA fallback), the second is **403** (private bucket).
+- If your app proxies `/v1` (Vite/nginx), a relative `/v1/media/<key>` also works.
+- Expiring URLs are re-signed on every request, so always link to the API route,
+  not to a previously returned presigned URL.
+
 ---
 
 ## 9. Domain endpoints quick reference
@@ -423,6 +451,12 @@ All require `Bearer` auth unless noted.
 - `GET /v1/chat/rooms/:roomId/messages?afterId=&pageSize=` (cursor)
 - `POST /v1/chat/rooms/:roomId/messages` `{ content, contract?, attachment?, messageId? }`
   (+`Idempotency-Key`) — `contract` must belong to the room's gig (**422**)
+
+**Media**
+
+- `POST /v1/media/presign` `{ contentType, scope }` → presigned PUT (`{ url, key, headers }`)
+- `GET /v1/media/:userId/:scope/:filename` → **302** to a short-lived presigned GET
+  (`profile`/`gig` need no auth; `message` requires `Bearer`) — see §8
 
 **Health** (no auth): `GET /v1/health/live`, `GET /v1/health/ready`
 
@@ -498,7 +532,7 @@ Do it in phases so the app stays shippable:
    (`{skill_id}` → `:skillId`), consume `{data, meta}` and `[lon,lat]` location.
 4. **Writes** — add `If-Match` from the read `version`; handle 412/428; add
    `Idempotency-Key` on the four endpoints; convert money to strings.
-5. **Media** — replace multipart uploads with presign → PUT → send `key`.
+5. **Media** — replace multipart uploads with presign → PUT → send `key`; render images via `${API_BASE}/v1/media/<key>`.
 6. **Realtime** — add the Socket.IO client for messages/typing/presence; retire
    any polling.
 7. **Cleanup** — remove legacy `snake_case` ↔ `camelCase` adapters, Spanish enum
@@ -516,7 +550,7 @@ Do it in phases so the app stays shippable:
 - [ ] Money treated as string
 - [ ] Writes send `If-Match`; 412 re-fetches; 428 fixed
 - [ ] Retryable mutations send `Idempotency-Key`; messages send `messageId`
-- [ ] Media: presign → PUT → send `key`
+- [ ] Media: presign → PUT → send `key`; read via `/v1/media/<key>` (not `/<key>` or `minio:9000`)
 - [ ] Socket.IO auth + events (`room:join`, `message:send`, `typing:*`, `presence:update`)
 - [ ] `ChatRoom` no longer carries participants/last_message
 - [ ] Contract list uses `counterparty*` fields

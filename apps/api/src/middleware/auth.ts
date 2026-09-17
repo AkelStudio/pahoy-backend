@@ -22,3 +22,20 @@ export function requireAuth(req: Request, _res: Response, next: NextFunction): v
   req.username = payload.username;
   next();
 }
+
+/**
+ * Attach `req.userId` when a valid Bearer access token is present, but never
+ * reject the request. Used by endpoints that are public for some inputs and
+ * protected for others (media reads, ADR 0011).
+ */
+export function optionalAuth(req: Request, _res: Response, next: NextFunction): void {
+  const header = req.get("authorization");
+  if (header && header.startsWith("Bearer ")) {
+    const payload = verifyAccessToken(header.slice("Bearer ".length).trim());
+    if (payload && payload.typ === "access") {
+      req.userId = payload.sub;
+      req.username = payload.username;
+    }
+  }
+  next();
+}

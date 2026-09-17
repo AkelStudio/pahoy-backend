@@ -135,3 +135,58 @@ describe("key-namespace ownership guards (design §4.5)", () => {
     expect(isOwnedUrl("not a url", userId)).toBe(false);
   });
 });
+
+describe("GET /v1/media/:userId/:scope/:filename (ADR 0011)", () => {
+  it("redirects to a working presigned GET for a profile object (no auth needed)", async () => {
+    const presign = await request(app)
+      .post("/v1/media/presign")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ contentType: "image/jpeg", scope: "profile" });
+    expect(presign.status).toBe(200);
+
+    const put = await fetch(presign.body.url, {
+      method: "PUT",
+      headers: { "Content-Type": "image/jpeg" },
+      body: Buffer.from("media-read-bytes"),
+    });
+    expect(put.status).toBe(200);
+
+    // The stored key is `<userId>/<scope>/<filename>` → directly addressable.
+    const res = await request(app).get(`/v1/media/${presign.body.key}`);
+    expect(res.status).toBe(302);
+
+    const location = res.headers.location as string;
+    expect(location).toContain("X-Amz-Signature");
+    // Signed for the public endpoint, never the internal compose hostname.
+    expect(location.startsWith("http://localhost:9000/")).toBe(true);
+    expect(location).not.toContain("minio:9000");
+
+    // Following the redirect actually returns the bytes.
+    const fetched = await fetch(location);
+    expect(fetched.status).toBe(200);
+    expect(await fetched.text()).toBe("media-read-bytes");
+  });
+
+  it("requires authentication for message-scope objects", async () => {
+    const path = `/v1/media/${userId}/message/private.png`;
+
+    const anonymous = await request(app).get(path);
+    expect(anonymous.status).toBe(401);
+    expect(anonymous.body.error.code).toBe("UNAUTHORIZED");
+
+    const authenticated = await request(app).get(path).set("Authorization", `Bearer ${accessToken}`);
+    expect(authenticated.status).toBe(302);
+  });
+
+  it("404s malformed keys (no open proxy, no shape oracle)", async () => {
+    for (const path of [
+      "/v1/media/not-a-uuid/profile/pic.png",
+      `/v1/media/${userId}/secrets/pic.png`, // unknown scope
+      `/v1/media/${userId}/profile/${"a".repeat(200)}.png`, // over-long filename
+    ]) {
+      const res = await request(app).get(path);
+      expect(res.status, `expected 404 for ${path}`).toBe(404);
+      expect(res.body.error.code).toBe("NOT_FOUND");
+    }
+  });
+});

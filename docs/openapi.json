@@ -2504,6 +2504,22 @@
         }
       }
     },
+    "/media/:userId/:scope/:filename": {
+      "get": {
+        "summary": "Redirect to a short-lived presigned GET for a stored object",
+        "responses": {
+          "302": {
+            "description": "Redirect to the presigned object URL"
+          },
+          "401": {
+            "description": "Authentication required (`message` scope)"
+          },
+          "404": {
+            "description": "Malformed key"
+          }
+        }
+      }
+    },
     "/profile/retrieve": {
       "get": {
         "security": [

@@ -170,6 +170,19 @@ register("post", "/media/presign", {
   responses: { 200: { description: "Presigned PUT", schema: mediaPresignResponseSchema } },
 });
 
+// Media read path (ADR 0011): 302 to a short-lived presigned GET.
+// `profile`/`gig` objects are public marketplace content; `message` attachments
+// require a Bearer token.
+register("get", "/media/:userId/:scope/:filename", {
+  public: true,
+  summary: "Redirect to a short-lived presigned GET for a stored object",
+  responses: {
+    302: { description: "Redirect to the presigned object URL" },
+    401: { description: "Authentication required (`message` scope)" },
+    404: { description: "Malformed key" },
+  },
+});
+
 /* --------------------- Profile --------------------- */
 register("get", "/profile/retrieve", {
   responses: { 200: { description: "Profile + gigCount", schema: profileResponseSchema } },

@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import { S3Client, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { config } from "@pahoy/config";
-import { ValidationError, Forbidden } from "@pahoy/shared";
+import { ValidationError, Forbidden, NotFound } from "@pahoy/shared";
 import type { MediaScope } from "@pahoy/shared/schemas";
 
 /**
@@ -146,4 +146,45 @@ export async function presignUpload(
       "X-Presigned-Size-Limit": String(maxSize),
     },
   };
+}
+
+/** Scopes whose objects are readable without authentication (marketplace content). */
+export const PUBLIC_READ_SCOPES: ReadonlySet<string> = new Set(["profile", "gig"]);
+
+const MEDIA_SCOPES: ReadonlySet<string> = new Set(["profile", "gig", "message"]);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const FILENAME_RE = /^[\w.-]{1,120}$/;
+
+/**
+ * Whether the key matches our own object-key shape
+ * (`<userUuid>/<profile|gig|message>/<safe-filename>`). Bounds media reads so
+ * the API cannot act as an open proxy to arbitrary bucket keys.
+ */
+export function isMediaKey(input: { userId: string; scope: string; filename: string }): boolean {
+  return UUID_RE.test(input.userId) && MEDIA_SCOPES.has(input.scope) && FILENAME_RE.test(input.filename);
+}
+
+export interface DownloadTarget {
+  url: string;
+  expiresIn: number;
+}
+
+/**
+ * Build a short-lived presigned GET URL for a stored object (ADR 0011).
+ * Malformed keys → 404 (no shape oracle).
+ */
+export async function presignDownload(input: {
+  userId: string;
+  scope: string;
+  filename: string;
+}): Promise<DownloadTarget> {
+  if (!isMediaKey(input)) {
+    throw new NotFound("Media not found");
+  }
+
+  const key = `${input.userId}/${input.scope}/${input.filename}`;
+  const url = await getSignedUrl(s3, new GetObjectCommand({ Bucket: config.S3_BUCKET, Key: key }), {
+    expiresIn: config.S3_PRESIGN_TTL,
+  });
+  return { url, expiresIn: config.S3_PRESIGN_TTL };
 }
