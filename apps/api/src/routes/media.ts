@@ -46,6 +46,14 @@ export function createMediaRouter(): Router {
       }
 
       const { url } = await presignDownload({ userId, scope, filename });
+      if (PUBLIC_READ_SCOPES.has(scope)) {
+        // ADR 0011: profile/gig media is public marketplace content embedded
+        // from other origins (app.pahoy.online, Capacitor's https://localhost),
+        // so it must opt out of helmet's default
+        // `Cross-Origin-Resource-Policy: same-origin`. Private `message`
+        // attachments keep the strict default.
+        res.setHeader("Cross-Origin-Resource-Policy", "cross-origin");
+      }
       res.redirect(302, url);
     } catch (err) {
       next(err);

@@ -154,6 +154,9 @@ describe("GET /v1/media/:userId/:scope/:filename (ADR 0011)", () => {
     // The stored key is `<userId>/<scope>/<filename>` → directly addressable.
     const res = await request(app).get(`/v1/media/${presign.body.key}`);
     expect(res.status).toBe(302);
+    // Public media must be embeddable cross-origin (<img> from app.pahoy.online
+    // / Capacitor's https://localhost); helmet's same-origin default would block it.
+    expect(res.headers["cross-origin-resource-policy"]).toBe("cross-origin");
 
     const location = res.headers.location as string;
     expect(location).toContain("X-Amz-Signature");
@@ -176,6 +179,8 @@ describe("GET /v1/media/:userId/:scope/:filename (ADR 0011)", () => {
 
     const authenticated = await request(app).get(path).set("Authorization", `Bearer ${accessToken}`);
     expect(authenticated.status).toBe(302);
+    // Private message attachments keep helmet's strict CORP default.
+    expect(authenticated.headers["cross-origin-resource-policy"]).toBe("same-origin");
   });
 
   it("404s malformed keys (no open proxy, no shape oracle)", async () => {
