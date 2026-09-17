@@ -27,6 +27,7 @@ export interface ContractResponse {
   status: ContractStatus;
   price: string | null;
   priceType: "Fixed" | "Hourly";
+  currency: "USD" | "VES" | "PEN";
   createdAt: string;
   updatedAt: string;
   version: number;
@@ -62,6 +63,7 @@ function serialize(c: {
   status: string;
   price: unknown;
   priceType: string;
+  currency: string;
   createdAt: Date;
   updatedAt: Date;
   version: number;
@@ -73,6 +75,7 @@ function serialize(c: {
     status: c.status as ContractStatus,
     price: c.price === null || c.price === undefined ? null : String(c.price),
     priceType: c.priceType as "Fixed" | "Hourly",
+    currency: c.currency as "USD" | "VES" | "PEN",
     createdAt: c.createdAt.toISOString(),
     updatedAt: c.updatedAt.toISOString(),
     version: c.version,
@@ -278,6 +281,7 @@ export async function createContract(
         status: "Proposal",
         price: input.price ?? gig.price,
         priceType: input.priceType ?? gig.priceType,
+        currency: input.currency ?? gig.currency,
       },
     });
     return { statusCode: 201, body: serialize(contract) };

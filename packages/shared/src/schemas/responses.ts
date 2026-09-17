@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { contractStatusSchema, priceTypeSchema } from "../enums.js";
+import { contractStatusSchema, priceTypeSchema, currencySchema } from "../enums.js";
 
 /** JSON envelope used by all list endpoints (page-number). */
 export const pageMetaSchema = z.object({
@@ -106,6 +106,7 @@ export const gigResponseSchema = z.object({
   gigThirdImg: z.string().nullable(),
   price: z.string(), // Decimal serialized as string (NFR-9)
   priceType: priceTypeSchema,
+  currency: currencySchema,
   isActive: z.boolean(),
   tags: z.array(z.string()).nullable(),
   createdAt: z.string().datetime(),
@@ -126,6 +127,7 @@ export const contractResponseSchema = z.object({
   status: contractStatusSchema,
   price: z.string().nullable(),
   priceType: priceTypeSchema,
+  currency: currencySchema,
   createdAt: z.string().datetime(),
   updatedAt: z.string().datetime(),
   version: z.number().int(),

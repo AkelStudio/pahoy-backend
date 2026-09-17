@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { currencySchema } from "../enums.js";
 import { geoPointSchema, uuidSchema } from "./common.js";
 
 /* --------------------- Profile (§5.5) --------------------- */
@@ -73,6 +74,7 @@ export const gigCreateRequestSchema = z.object({
   gigThirdImg: z.string().optional(),
   price: z.string().regex(/^\d{1,10}(\.\d{1,2})?$/, "price must be a positive decimal string"),
   priceType: z.enum(["Fixed", "Hourly"]),
+  currency: currencySchema.optional(),
   tags: z.array(z.string().trim().min(1).max(50)).max(20).optional(),
   isActive: z.boolean().optional(),
 });

@@ -79,6 +79,22 @@ describe("POST /v1/gigs/create", () => {
     gigVersion = 1;
   });
 
+  it("defaults the currency to USD and persists an explicit one", async () => {
+    const usd = await createGigBody();
+    expect(usd.status).toBe(201);
+    expect(usd.body.currency).toBe("USD");
+
+    const ves = await createGigBody({ currency: "VES" });
+    expect(ves.status).toBe(201);
+    expect(ves.body.currency).toBe("VES");
+  });
+
+  it("rejects an unknown currency → 422", async () => {
+    const res = await createGigBody({ currency: "EUR" });
+    expect(res.status).toBe(422);
+    expect(res.body.error.details.currency).toBeDefined();
+  });
+
   it("rejects non-string price (number) → 422", async () => {
     const res = await createGigBody({ price: 1500.0 });
     expect(res.status).toBe(422);

@@ -33,11 +33,17 @@ async function register(prefix: string): Promise<Account> {
   return { accessToken: res.body.accessToken, userId: res.body.user.id, email };
 }
 
-async function createGig(owner: Account, name: string, price = "1500"): Promise<string> {
+async function createGig(owner: Account, name: string, price = "1500", currency?: string): Promise<string> {
   const res = await request(app)
     .post("/v1/gigs/create")
     .set("Authorization", `Bearer ${owner.accessToken}`)
-    .send({ name, description: `${name} desc`, price, priceType: "Fixed" });
+    .send({
+      name,
+      description: `${name} desc`,
+      price,
+      priceType: "Fixed",
+      ...(currency ? { currency } : {}),
+    });
   expect(res.status).toBe(201);
   return res.body.id as string;
 }
@@ -97,6 +103,13 @@ describe("POST /v1/contracts/create", () => {
       .send({ gig: gig1, price: "999" });
     expect(res.status).toBe(201);
     expect(res.body.price).toBe("999");
+  });
+
+  it("inherits the gig's currency", async () => {
+    const vesGig = await createGig(talent, "VES Gig", "500", "VES");
+    const res = await createContract(client, vesGig);
+    expect(res.status).toBe(201);
+    expect(res.body.currency).toBe("VES");
   });
 
   it("404 for an unknown gig", async () => {

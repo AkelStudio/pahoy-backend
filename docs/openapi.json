@@ -298,6 +298,14 @@
               "Fixed",
               "Hourly"
             ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "VES",
+              "PEN"
+            ]
           }
         },
         "required": [
@@ -520,6 +528,14 @@
               "Hourly"
             ]
           },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "VES",
+              "PEN"
+            ]
+          },
           "tags": {
             "type": "array",
             "items": {
@@ -571,6 +587,14 @@
             "enum": [
               "Fixed",
               "Hourly"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "VES",
+              "PEN"
             ]
           },
           "tags": {
@@ -909,6 +933,14 @@
               "Hourly"
             ]
           },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "VES",
+              "PEN"
+            ]
+          },
           "isActive": {
             "type": "boolean"
           },
@@ -941,6 +973,7 @@
           "gigThirdImg",
           "price",
           "priceType",
+          "currency",
           "isActive",
           "tags",
           "createdAt",
@@ -985,6 +1018,14 @@
             "enum": [
               "Fixed",
               "Hourly"
+            ]
+          },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "VES",
+              "PEN"
             ]
           },
           "isActive": {
@@ -1056,6 +1097,7 @@
           "gigThirdImg",
           "price",
           "priceType",
+          "currency",
           "isActive",
           "tags",
           "createdAt",
@@ -1102,6 +1144,14 @@
               "Hourly"
             ]
           },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "VES",
+              "PEN"
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1121,6 +1171,7 @@
           "status",
           "price",
           "priceType",
+          "currency",
           "createdAt",
           "updatedAt",
           "version"
@@ -1164,6 +1215,14 @@
               "Hourly"
             ]
           },
+          "currency": {
+            "type": "string",
+            "enum": [
+              "USD",
+              "VES",
+              "PEN"
+            ]
+          },
           "createdAt": {
             "type": "string",
             "format": "date-time"
@@ -1202,6 +1261,7 @@
           "status",
           "price",
           "priceType",
+          "currency",
           "createdAt",
           "updatedAt",
           "version",
@@ -3408,6 +3468,14 @@
                               "Hourly"
                             ]
                           },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "USD",
+                              "VES",
+                              "PEN"
+                            ]
+                          },
                           "isActive": {
                             "type": "boolean"
                           },
@@ -3440,6 +3508,7 @@
                           "gigThirdImg",
                           "price",
                           "priceType",
+                          "currency",
                           "isActive",
                           "tags",
                           "createdAt",
@@ -3534,6 +3603,14 @@
                         "Hourly"
                       ]
                     },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "USD",
+                        "VES",
+                        "PEN"
+                      ]
+                    },
                     "isActive": {
                       "type": "boolean"
                     },
@@ -3603,6 +3680,7 @@
                     "gigThirdImg",
                     "price",
                     "priceType",
+                    "currency",
                     "isActive",
                     "tags",
                     "createdAt",
@@ -3658,6 +3736,14 @@
                     "enum": [
                       "Fixed",
                       "Hourly"
+                    ]
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "VES",
+                      "PEN"
                     ]
                   },
                   "tags": {
@@ -3727,6 +3813,14 @@
                         "Hourly"
                       ]
                     },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "USD",
+                        "VES",
+                        "PEN"
+                      ]
+                    },
                     "isActive": {
                       "type": "boolean"
                     },
@@ -3759,6 +3853,7 @@
                     "gigThirdImg",
                     "price",
                     "priceType",
+                    "currency",
                     "isActive",
                     "tags",
                     "createdAt",
@@ -3813,6 +3908,14 @@
                     "enum": [
                       "Fixed",
                       "Hourly"
+                    ]
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "VES",
+                      "PEN"
                     ]
                   },
                   "tags": {
@@ -3876,6 +3979,14 @@
                         "Hourly"
                       ]
                     },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "USD",
+                        "VES",
+                        "PEN"
+                      ]
+                    },
                     "isActive": {
                       "type": "boolean"
                     },
@@ -3908,6 +4019,7 @@
                     "gigThirdImg",
                     "price",
                     "priceType",
+                    "currency",
                     "isActive",
                     "tags",
                     "createdAt",
@@ -3991,6 +4103,14 @@
                               "Hourly"
                             ]
                           },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "USD",
+                              "VES",
+                              "PEN"
+                            ]
+                          },
                           "isActive": {
                             "type": "boolean"
                           },
@@ -4023,6 +4143,7 @@
                           "gigThirdImg",
                           "price",
                           "priceType",
+                          "currency",
                           "isActive",
                           "tags",
                           "createdAt",
@@ -4122,6 +4243,14 @@
                               "Hourly"
                             ]
                           },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "USD",
+                              "VES",
+                              "PEN"
+                            ]
+                          },
                           "isActive": {
                             "type": "boolean"
                           },
@@ -4154,6 +4283,7 @@
                           "gigThirdImg",
                           "price",
                           "priceType",
+                          "currency",
                           "isActive",
                           "tags",
                           "createdAt",
@@ -4252,6 +4382,14 @@
                               "Hourly"
                             ]
                           },
+                          "currency": {
+                            "type": "string",
+                            "enum": [
+                              "USD",
+                              "VES",
+                              "PEN"
+                            ]
+                          },
                           "createdAt": {
                             "type": "string",
                             "format": "date-time"
@@ -4290,6 +4428,7 @@
                           "status",
                           "price",
                           "priceType",
+                          "currency",
                           "createdAt",
                           "updatedAt",
                           "version",
@@ -4386,6 +4525,14 @@
                         "Hourly"
                       ]
                     },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "USD",
+                        "VES",
+                        "PEN"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -4405,6 +4552,7 @@
                     "status",
                     "price",
                     "priceType",
+                    "currency",
                     "createdAt",
                     "updatedAt",
                     "version"
@@ -4442,6 +4590,14 @@
                     "enum": [
                       "Fixed",
                       "Hourly"
+                    ]
+                  },
+                  "currency": {
+                    "type": "string",
+                    "enum": [
+                      "USD",
+                      "VES",
+                      "PEN"
                     ]
                   }
                 },
@@ -4495,6 +4651,14 @@
                         "Hourly"
                       ]
                     },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "USD",
+                        "VES",
+                        "PEN"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -4514,6 +4678,7 @@
                     "status",
                     "price",
                     "priceType",
+                    "currency",
                     "createdAt",
                     "updatedAt",
                     "version"
@@ -4608,6 +4773,14 @@
                         "Hourly"
                       ]
                     },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "USD",
+                        "VES",
+                        "PEN"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -4627,6 +4800,7 @@
                     "status",
                     "price",
                     "priceType",
+                    "currency",
                     "createdAt",
                     "updatedAt",
                     "version"
@@ -4712,6 +4886,14 @@
                         "Hourly"
                       ]
                     },
+                    "currency": {
+                      "type": "string",
+                      "enum": [
+                        "USD",
+                        "VES",
+                        "PEN"
+                      ]
+                    },
                     "createdAt": {
                       "type": "string",
                       "format": "date-time"
@@ -4731,6 +4913,7 @@
                     "status",
                     "price",
                     "priceType",
+                    "currency",
                     "createdAt",
                     "updatedAt",
                     "version"

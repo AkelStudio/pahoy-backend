@@ -19,6 +19,10 @@ export type ContractStatus = z.infer<typeof contractStatusSchema>;
 export const priceTypeSchema = z.enum(["Fixed", "Hourly"]);
 export type PriceType = z.infer<typeof priceTypeSchema>;
 
+/** Currencies available for pricing (ISO 4217 codes). */
+export const currencySchema = z.enum(["USD", "VES", "PEN"]);
+export type Currency = z.infer<typeof currencySchema>;
+
 /** Skill `proficiency`, 1..5 (Zod-validated at the API boundary). */
 export const proficiencySchema = z.number().int().min(1).max(5);
 export type Proficiency = z.infer<typeof proficiencySchema>;
@@ -33,3 +37,4 @@ export type YearsExperience = z.infer<typeof yearsExperienceSchema>;
 /** Map of enum values for iteration/lookup. */
 export const CONTRACT_STATUSES: readonly ContractStatus[] = contractStatusSchema.options;
 export const PRICE_TYPES: readonly PriceType[] = priceTypeSchema.options;
+export const CURRENCIES: readonly Currency[] = currencySchema.options;

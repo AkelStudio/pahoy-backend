@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { priceTypeSchema, contractStatusSchema, proficiencySchema, yearsExperienceSchema } from "../enums.js";
+import { priceTypeSchema, contractStatusSchema, proficiencySchema, yearsExperienceSchema, currencySchema } from "../enums.js";
 
 /**
  * Shared Zod primitives + per-domain schemas (design §3.2/§3.3, requirements
@@ -154,6 +154,7 @@ export const contractCreateRequestSchema = z.object({
   gig: uuidSchema,
   price: priceSchema.optional(),
   priceType: priceTypeSchema.optional(),
+  currency: currencySchema.optional(),
 });
 export type ContractCreateRequest = z.infer<typeof contractCreateRequestSchema>;
 
@@ -233,4 +234,4 @@ export const totpConfirmResponseSchema = z.object({
   recoveryCodes: z.array(z.string()),
 });
 
-export { priceTypeSchema, contractStatusSchema, proficiencySchema, yearsExperienceSchema };
+export { priceTypeSchema, contractStatusSchema, proficiencySchema, yearsExperienceSchema, currencySchema };

@@ -18,7 +18,7 @@ import {
   emailSchema,
   geoPointSchema,
 } from "../schemas/index.js";
-import { contractStatusSchema, priceTypeSchema } from "../enums.js";
+import { contractStatusSchema, priceTypeSchema, currencySchema } from "../enums.js";
 
 describe("auth schemas", () => {
   it("register accepts valid credentials", () => {
@@ -124,6 +124,15 @@ describe("price as string-decimal (NFR-9)", () => {
     });
     expect(bad.success).toBe(false);
   });
+
+  it("accepts a known currency and rejects unknown ones", () => {
+    const base = { name: "Logo", description: "A logo", price: "10", priceType: "Fixed" };
+    expect(gigCreateRequestSchema.safeParse({ ...base, currency: "VES" }).success).toBe(true);
+    expect(gigCreateRequestSchema.safeParse(base).success).toBe(true); // optional until B4
+    expect(gigCreateRequestSchema.safeParse({ ...base, currency: "EUR" }).success).toBe(false);
+    expect(currencySchema.safeParse("PEN").success).toBe(true);
+    expect(currencySchema.safeParse("USD").success).toBe(true);
+  });
 });
 
 describe("enums are English", () => {
@@ -138,6 +147,11 @@ describe("enums are English", () => {
   it("contract update rejects an invalid status", () => {
     const bad = contractUpdateRequestSchema.safeParse({ status: "Activo" });
     expect(bad.success).toBe(false);
+  });
+
+  it("contract update strips currency (immutable)", () => {
+    const parsed = contractUpdateRequestSchema.parse({ status: "Active", currency: "USD" });
+    expect("currency" in parsed).toBe(false);
   });
 });
 

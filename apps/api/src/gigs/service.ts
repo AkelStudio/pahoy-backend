@@ -13,6 +13,7 @@ export interface GigResponse {
   gigThirdImg: string | null;
   price: string; // Decimal serialized as string (NFR-9)
   priceType: "Fixed" | "Hourly";
+  currency: "USD" | "VES" | "PEN";
   isActive: boolean;
   tags: string[] | null;
   createdAt: string;
@@ -42,6 +43,7 @@ type GigRow = {
   gigThirdImg: string | null;
   price: { toString(): string } | string;
   priceType: "Fixed" | "Hourly";
+  currency: "USD" | "VES" | "PEN";
   isActive: boolean;
   tags: unknown;
   createdAt: Date;
@@ -74,6 +76,7 @@ function serialize(g: GigRow): GigResponse {
     gigThirdImg: g.gigThirdImg,
     price: priceToStr(g.price),
     priceType: g.priceType,
+    currency: g.currency,
     isActive: g.isActive,
     tags: Array.isArray(g.tags) ? g.tags.map(String) : null,
     createdAt: g.createdAt.toISOString(),
@@ -95,6 +98,7 @@ export async function createGig(userId: string, input: GigCreateRequest): Promis
       gigThirdImg: input.gigThirdImg,
       price: input.price, // string Decimal accepted by Prisma Decimal
       priceType: input.priceType,
+      currency: input.currency ?? "USD",
       tags: input.tags ?? undefined,
       isActive: input.isActive ?? true,
     },
@@ -199,6 +203,7 @@ export async function updateGig(
   if (input.gigThirdImg !== undefined) data.gigThirdImg = input.gigThirdImg;
   if (input.price !== undefined) data.price = input.price;
   if (input.priceType !== undefined) data.priceType = input.priceType;
+  if (input.currency !== undefined) data.currency = input.currency;
   if (input.tags !== undefined) data.tags = input.tags;
   if (input.isActive !== undefined) data.isActive = input.isActive;
 
@@ -274,7 +279,7 @@ export async function searchGigs(
      AND ST_DWithin(u.location::geography, ${pointExpr}, $3::float8)`;
 
   let sql = `SELECT g.id, g."talentId", g.name, g.description, g."gigFrontImg", g."gigSecondImg",
-                    g."gigThirdImg", g.price, g."priceType", g."isActive", g.tags,
+                    g."gigThirdImg", g.price, g."priceType", g.currency, g."isActive", g.tags,
                     g."createdAt", g."updatedAt", g.version
              ${baseFrom} WHERE ${baseWhere}`;
   let countSql = `SELECT COUNT(*)::int AS n ${baseFrom} WHERE ${baseWhere}`;
