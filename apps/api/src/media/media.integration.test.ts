@@ -48,7 +48,7 @@ describe("POST /v1/media/presign", () => {
     const res = await request(app)
       .post("/v1/media/presign")
       .set("Authorization", `Bearer ${accessToken}`)
-      .send({ contentType: "image/png", scope: "profile" });
+      .send({ contentType: "image/png", scope: "profile", size: 1024 });
     expect(res.status).toBe(200);
     expect(res.body).toEqual({
       url: expect.stringMatching(/^http:\/\/localhost:9000\/pahoy\//),
@@ -72,7 +72,7 @@ describe("POST /v1/media/presign", () => {
     const res = await request(app)
       .post("/v1/media/presign")
       .set("Authorization", `Bearer ${accessToken}`)
-      .send({ contentType: "image/png", scope: "gig" });
+      .send({ contentType: "image/png", scope: "gig", size: 16 });
     expect(res.status).toBe(200);
     const { url } = res.body;
 
@@ -114,11 +114,21 @@ describe("POST /v1/media/presign", () => {
     expect(res.body.error.details.size).toBeDefined();
   });
 
+  it("requires a declared size → 422", async () => {
+    const res = await request(app)
+      .post("/v1/media/presign")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ contentType: "image/png", scope: "gig" });
+    expect(res.status).toBe(422);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    expect(res.body.error.details.size).toBeDefined();
+  });
+
   it("rejects a disallowed content type → 422", async () => {
     const res = await request(app)
       .post("/v1/media/presign")
       .set("Authorization", `Bearer ${accessToken}`)
-      .send({ contentType: "application/x-msdownload", scope: "gig" });
+      .send({ contentType: "application/x-msdownload", scope: "gig", size: 1024 });
     expect(res.status).toBe(422);
     expect(res.body.error.code).toBe("VALIDATION_ERROR");
     expect(res.body.error.details.contentType).toBeDefined();
@@ -128,14 +138,14 @@ describe("POST /v1/media/presign", () => {
     const res = await request(app)
       .post("/v1/media/presign")
       .set("Authorization", `Bearer ${accessToken}`)
-      .send({ contentType: "image/png", scope: "avatar" });
+      .send({ contentType: "image/png", scope: "avatar", size: 1024 });
     expect(res.status).toBe(422);
   });
 
   it("requires auth → 401", async () => {
     const res = await request(app)
       .post("/v1/media/presign")
-      .send({ contentType: "image/png", scope: "profile" });
+      .send({ contentType: "image/png", scope: "profile", size: 1024 });
     expect(res.status).toBe(401);
   });
 
@@ -143,7 +153,7 @@ describe("POST /v1/media/presign", () => {
     const res = await request(app)
       .post("/v1/media/presign")
       .set("Authorization", `Bearer ${accessToken}`)
-      .send({ key: "avatar.jpg", contentType: "image/jpeg", scope: "profile" });
+      .send({ key: "avatar.jpg", contentType: "image/jpeg", scope: "profile", size: 1024 });
     expect(res.status).toBe(200);
     expect(res.body.key).toBe(`${userId}/profile/avatar.jpg`);
     expect(res.body.key.startsWith(`${userId}/`)).toBe(true);
@@ -171,7 +181,7 @@ describe("GET /v1/media/:userId/:scope/:filename (ADR 0011)", () => {
     const presign = await request(app)
       .post("/v1/media/presign")
       .set("Authorization", `Bearer ${accessToken}`)
-      .send({ contentType: "image/jpeg", scope: "profile" });
+      .send({ contentType: "image/jpeg", scope: "profile", size: 16 });
     expect(presign.status).toBe(200);
 
     const put = await fetch(presign.body.url, {

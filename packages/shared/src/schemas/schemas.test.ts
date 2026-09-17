@@ -164,11 +164,26 @@ describe("domain schemas reject snake_case / wrong types", () => {
     expect(badContract.success).toBe(false);
   });
 
-  it("media presign validates scope enum", () => {
-    const ok = mediaPresignRequestSchema.safeParse({ contentType: "image/png", scope: "gig" });
+  it("media presign validates scope enum and requires size", () => {
+    const ok = mediaPresignRequestSchema.safeParse({
+      contentType: "image/png",
+      scope: "gig",
+      size: 1024,
+    });
     expect(ok.success).toBe(true);
-    const bad = mediaPresignRequestSchema.safeParse({ contentType: "image/png", scope: "avatar" });
-    expect(bad.success).toBe(false);
+
+    const badScope = mediaPresignRequestSchema.safeParse({
+      contentType: "image/png",
+      scope: "avatar",
+      size: 1024,
+    });
+    expect(badScope.success).toBe(false);
+
+    const missingSize = mediaPresignRequestSchema.safeParse({
+      contentType: "image/png",
+      scope: "gig",
+    });
+    expect(missingSize.success).toBe(false);
   });
 
   it("gig update accepts partial but rejects empty", () => {

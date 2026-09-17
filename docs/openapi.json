@@ -398,7 +398,8 @@
         },
         "required": [
           "contentType",
-          "scope"
+          "scope",
+          "size"
         ]
       },
       "ProfileUpdateRequest": {
@@ -2477,7 +2478,8 @@
                 },
                 "required": [
                   "contentType",
-                  "scope"
+                  "scope",
+                  "size"
                 ]
               }
             }

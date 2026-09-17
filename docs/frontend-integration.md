@@ -333,8 +333,9 @@ Use it for at-least-once send logic.
 
 Legacy used `multipart/form-data`. Now:
 
-1. `POST /v1/media/presign` `{ contentType, scope }` where
-   `scope ∈ { "profile" | "gig" | "message" }` → **200**
+1. `POST /v1/media/presign` `{ contentType, scope, size }` where
+   `scope ∈ { "profile" | "gig" | "message" }` and `size` is the **exact byte
+   length** of the object you are about to upload → **200**
    ```json
    {
      "url": "https://…",
@@ -343,13 +344,18 @@ Legacy used `multipart/form-data`. Now:
    }
    ```
 2. `PUT` the file bytes **directly to `url`** with exactly the returned
-   `headers` (no `Authorization`).
+   `headers` (no `Authorization`). The `url` is signed with your declared
+   `Content-Length`, so a body of a different size is rejected with **403**.
 3. Send the returned **`key`** in the resource payload (e.g. `profilePic`,
    `gigFrontImg`, message `attachment`).
 
 Allowed types: `image/jpeg|png|webp|gif`, `application/pdf`, `video/mp4`,
 `text/plain` (disallowed → **422**). Server-generated keys are always scoped to
 your user namespace; do not invent keys.
+
+`size` is required and must not exceed the per-type cap (**10 MiB** for images
+and documents, **50 MiB** for video); a larger `size` is rejected with **422**
+`VALIDATION_ERROR` (`details.size`).
 
 > **Presign host:** the `url` is signed for the backend's **public** S3 endpoint
 > (`S3_PUBLIC_ENDPOINT`), which may differ from the API host — e.g. in local

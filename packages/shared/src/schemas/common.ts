@@ -216,11 +216,10 @@ export const mediaPresignRequestSchema = z.object({
   contentType: z.string().min(1),
   scope: mediaScopeSchema,
   /**
-   * Exact byte size of the object to store. When present the presigned PUT is
-   * signed with this `Content-Length`, so a larger body is rejected at storage
-   * time. Optional during rollout; becomes required in the follow-up task.
+   * Exact byte size of the object to store. The presigned PUT is signed with
+   * this `Content-Length`, so a larger body is rejected at storage time.
    */
-  size: z.number().int().positive().max(MAX_MEDIA_BYTES).optional(),
+  size: z.number().int().positive().max(MAX_MEDIA_BYTES),
 });
 
 /* --------------------- TOTP setup (§5.3) --------------------- */
