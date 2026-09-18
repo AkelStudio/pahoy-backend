@@ -95,9 +95,11 @@ jobs:
       # express (extensions + the lower(email) expression unique index).
       - name: Apply schema
         run: |
-          psql "$DATABASE_URL" -c 'CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS citext;'
+          # libpq rejects Prisma's ?schema=public query param → strip it for psql.
+          PSQL_URL="${DATABASE_URL%%\?*}"
+          psql "$PSQL_URL" -c 'CREATE EXTENSION IF NOT EXISTS postgis; CREATE EXTENSION IF NOT EXISTS citext;'
           pnpm --filter @pahoy/db exec prisma db push
-          psql "$DATABASE_URL" -c 'CREATE UNIQUE INDEX IF NOT EXISTS "uq_user_email_lower" ON "User" (lower(email::text));'
+          psql "$PSQL_URL" -c 'CREATE UNIQUE INDEX IF NOT EXISTS "uq_user_email_lower" ON "User" (lower(email::text));'
 
       - name: Seed
         run: pnpm --filter @pahoy/db db:seed
