@@ -149,7 +149,7 @@ SecureString parameters (`/pahoy/dev/*`). See `pahoy-infra`.
   create/message send; chat messages also dedupe on `messageId`.
 - **Money** is a `Decimal(12,2)` serialized as a **string** (e.g. `"1500"`).
 - **Enums** are English (`ContractStatus { Proposal, Active, Concluded, Confirmed,
-  Dispute, Canceled }`, `PriceType { Fixed, Hourly }`).
+Dispute, Canceled }`, `PriceType { Fixed, Hourly }`).
 - The full, generated contract lives in [`docs/openapi.json`](docs/openapi.json).
 
 Endpoint groups: `auth` (+ TOTP), `media`, `profile`, `skills`, `gigs`,
@@ -208,7 +208,7 @@ and the one-shot extensions → `db push` + seed → index services.
 | Doc                                                            | Purpose                                                                                                 |
 | -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | [`docs/openapi.json`](docs/openapi.json)                       | Generated OpenAPI 3 contract (from the Zod schemas).                                                    |
-| [`docs/adr/`](docs/adr/README.md)                              | Architecture Decision Records (0001–0011; 0007 amended).                                                 |
+| [`docs/adr/`](docs/adr/README.md)                              | Architecture Decision Records (0001–0011; 0007 amended).                                                |
 | [`docs/frontend-integration.md`](docs/frontend-integration.md) | **Migration guide for the legacy front-end client** (breaking changes, shapes, phased path, checklist). |
 | `.kilo/specs/pahoy-refactor/requirements.md`                   | Approved requirements (behavior + contract).                                                            |
 | `.kilo/specs/pahoy-refactor/design.md`                         | Approved design: architecture, data model, `/v1` contract, flows.                                       |

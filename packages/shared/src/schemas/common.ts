@@ -1,5 +1,11 @@
 import { z } from "zod";
-import { priceTypeSchema, contractStatusSchema, proficiencySchema, yearsExperienceSchema, currencySchema } from "../enums.js";
+import {
+  priceTypeSchema,
+  contractStatusSchema,
+  proficiencySchema,
+  yearsExperienceSchema,
+  currencySchema,
+} from "../enums.js";
 
 /**
  * Shared Zod primitives + per-domain schemas (design §3.2/§3.3, requirements

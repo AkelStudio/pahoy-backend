@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { registry } from "./registry.js";
-import { pageEnvelopeSchema, cursorEnvelopeSchema, currencyListResponseSchema } from "../schemas/responses.js";
+import {
+  pageEnvelopeSchema,
+  cursorEnvelopeSchema,
+  currencyListResponseSchema,
+} from "../schemas/responses.js";
 import type { RouteConfig } from "@asteasolutions/zod-to-openapi";
 
 /** Bearer auth security requirement reference. */
