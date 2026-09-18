@@ -1,0 +1,67 @@
+name: Deploy Backend
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: deploy-backend-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+          audience: sts.amazonaws.com
+
+      - uses: aws-actions/amazon-ecr-login@v2
+
+      # Native amd64 images (the EC2 host is x86_64, so no QEMU/emulation).
+      - name: Build and push API image
+        run: |
+          docker build -f infra/Dockerfile.api -t "${{ secrets.PAHOY_API_ECR_URI }}:latest" .
+          docker push "${{ secrets.PAHOY_API_ECR_URI }}:latest"
+
+      - name: Build and push gateway image
+        run: |
+          docker build -f infra/Dockerfile.gateway -t "${{ secrets.PAHOY_GATEWAY_ECR_URI }}:latest" .
+          docker push "${{ secrets.PAHOY_GATEWAY_ECR_URI }}:latest"
+
+      # Pull the new images and restart the compose stack on the host. The host's
+      # docker login token expires (~12h), so re-authenticate first using the
+      # instance role's ecr:GetAuthorizationToken permission.
+      - name: Update the EC2 host
+        env:
+          ECR_URI: ${{ secrets.PAHOY_API_ECR_URI }}
+          INSTANCE_ID: ${{ secrets.PAHOY_INSTANCE_ID }}
+          AWS_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          REGISTRY="${ECR_URI%%/*}"
+          REMOTE_COMMAND="aws ecr get-login-password --region $AWS_REGION | docker login --username AWS --password-stdin $REGISTRY && cd /opt/pahoy && docker compose pull && docker compose up -d --remove-orphans"
+          COMMAND_ID=$(aws ssm send-command \
+            --document-name "AWS-RunShellScript" \
+            --instance-ids "$INSTANCE_ID" \
+            --comment "Deploy ${{ github.sha }}" \
+            --parameters "commands=[\"$REMOTE_COMMAND\"]" \
+            --query "Command.CommandId" \
+            --output text)
+          echo "SSM command: $COMMAND_ID"
+          aws ssm wait command-executed \
+            --command-id "$COMMAND_ID" \
+            --instance-id "$INSTANCE_ID"
+          aws ssm get-command-invocation \
+            --command-id "$COMMAND_ID" \
+            --instance-id "$INSTANCE_ID" \
+            --query "StandardOutputContent" || true
