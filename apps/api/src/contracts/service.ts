@@ -41,6 +41,18 @@ export interface ContractListItemResponse extends ContractResponse {
   counterpartyProfilePic: string | null;
 }
 
+/** Client profile attached to the single-contract retrieve response. */
+export interface ContractClientInfo {
+  firstName: string | null;
+  lastName: string | null;
+  profilePic: string | null;
+  kycVerified: boolean;
+}
+
+export interface ContractDetailResponse extends ContractResponse {
+  client: ContractClientInfo | null;
+}
+
 /**
  * Access-control predicate (F-CTR access control): the user may see a contract
  * if they are (1) the assigned client, (2) the gig's talent, or (3) a
@@ -242,17 +254,30 @@ export async function listContracts(
 }
 
 /** F-CTR-2: retrieve a single contract (access-controlled). */
-export async function getContract(userId: string, contractId: string): Promise<ContractResponse> {
-  const contract = await prisma.contract.findFirst({
+export async function getContract(userId: string, contractId: string): Promise<ContractDetailResponse> {
+  const contract = (await prisma.contract.findFirst({
     where: { AND: [{ id: contractId }, accessFilter(userId)] },
-  });
+    include: ENRICH_INCLUDE,
+  })) as unknown as EnrichedContract | null;
   if (!contract) {
     // Distinguish "exists but forbidden" from "missing" for clearer errors.
     const exists = await prisma.contract.findUnique({ where: { id: contractId } });
     if (exists) throw new Forbidden("Not a participant in this contract");
     throw new NotFound("Contract not found");
   }
-  return serialize(contract);
+
+  const clientProfile = contract.client?.profile ?? null;
+  return {
+    ...serialize(contract),
+    client: clientProfile
+      ? {
+          firstName: clientProfile.firstName,
+          lastName: clientProfile.lastName,
+          profilePic: clientProfile.profilePic,
+          kycVerified: clientProfile.kycVerified,
+        }
+      : null,
+  };
 }
 
 export interface CreateContractResult {
