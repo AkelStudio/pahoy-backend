@@ -6,19 +6,21 @@ Auto-loaded context for every session. Keep this file concise and current when s
 
 Greenfield rewrite of the PaHoy freelancing marketplace backend from Django/DRF to **Node.js 24 + TypeScript** (Express modular monolith + Socket.IO gateway), PostgreSQL/PostGIS via **Prisma ORM 7**, Redis, JWT + TOTP 2FA, presigned-S3 uploads, Docker. Follows **Spec-Driven Development (SDD)**.
 
-## Current state (as of last session)
+## Current state (as of 2026-12-22)
 
-- **Spec phase COMPLETE and APPROVED.** Implementation has NOT started.
-- Approved specs: `.kilo/specs/pahoy-refactor/{requirements,design,tasks}.md`
-  - `requirements.md` — behavior/contract, OCC, idempotency, JS-idiomatic conventions.
-  - `design.md` — architecture, Prisma 7 data model, `/v1` API contract, flows, test strategy.
-  - `tasks.md` — 27 ordered tasks (T01–T27); **next step is T01** (monorepo init).
-- Agent rules file: `.kilo/agent/spec-executor.md` — tasks one-at-a-time, review/approval after each task, commit-message proposal then approval, commit only after message approval.
-- Decision record: `.kilo/pahoy-refactor-plan.md` (moved here from repo root).
-- `README.md` — rewritten as the entry doc (current state + links to specs).
-- Legacy contract `api-spec.json` — **IGNORED / non-authoritative** for now; kept in repo only for potential context later.
-- `README-UPDATE.md` — **deleted** (superseded by `design.md`).
-- Project dir is **NOT yet a git repo** (T01 will `git init`).
+- **Implementation COMPLETE (T01–T27)** and pushed to `origin/main` (`a4496a9`,
+  2026-09-18); deployed to the `development` AWS environment. This file was
+  refreshed 2026-12-22 (it previously described the pre-implementation state).
+- Specs: `.kilo/specs/pahoy-refactor/{requirements,design,tasks}.md` (historical
+  record of the approved rewrite); agent rules in `.kilo/agent/spec-executor.md`.
+- Contract authority: `docs/openapi.json` (generated from Zod; regenerate with
+  `pnpm openapi`), `docs/frontend-integration.md`, ADRs 0001–0011 in `docs/adr/`.
+  The legacy `api-spec.json` in the repo root is **non-authoritative**.
+- Cross-repo status and runbook: `../PaHoy/docs/migration-status.md`. Local
+  project memory (all 7 repos): `../MEMORY.md`.
+- Known debt: HTTP rate-limit is configured (`packages/config`) but not wired as
+  middleware; schema is applied with `prisma db push` (no migrations, ADR 0007
+  amended) until leaving local-dev.
 
 ## Key approved decisions (do not silently change)
 
@@ -33,7 +35,10 @@ Greenfield rewrite of the PaHoy freelancing marketplace backend from Django/DRF 
 - **Collections:** `{ data, meta }` envelope; page-number for lists, `afterId` cursor for chat messages.
 - **Health:** `/v1/health/live` + `/v1/health/ready`.
 - Fixed legacy typo: `gig_secong_img` → `gigSecondImg`.
-- **Migrations:** do NOT create/generate migrations during intermediate tasks. `schema.prisma` evolves freely as tasks land; ALL migrations (a single comprehensive set) are generated only at the **last task (T27)**. Dev DB schema changes made mid-implementation may be applied directly for local testing but must never be shipped as migration files until T27.
+- **Migrations:** schema is applied with **`prisma db push`** while the platform is
+  local-dev only (ADR 0007 as amended 2026-09-17); do NOT run `prisma migrate`.
+  The single `init` migration under `packages/db/prisma/migrations/` is history only.
+  Note: `db push` does not regenerate the Prisma client here — run `db:generate` too.
 
 ## Open questions to close during implementation
 
