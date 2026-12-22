@@ -26,12 +26,7 @@ export function createHealthRouter(probes: HealthProbe[]): Router {
   router.get("/ready", async (_req, res) => {
     const states = await Promise.all(
       probes.map(async (p) => {
-        let up = false;
-        try {
-          up = await p.check();
-        } catch {
-          up = false;
-        }
+        const up = await p.check().catch(() => false);
         return { name: p.name, up };
       }),
     );

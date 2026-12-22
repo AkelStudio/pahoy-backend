@@ -195,7 +195,7 @@ export async function totpDisable(userId: string, password: string, code: string
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new Unauthorized("Account not found");
   const { verify } = await import("argon2");
-  let ok = false;
+  let ok: boolean;
   try {
     ok = await verify(user.passwordHash, password);
   } catch {
@@ -221,7 +221,7 @@ export async function totpRecovery(userId: string, password: string): Promise<{ 
   const user = await prisma.user.findUnique({ where: { id: userId } });
   if (!user) throw new Unauthorized("Account not found");
   const { verify } = await import("argon2");
-  let ok = false;
+  let ok: boolean;
   try {
     ok = await verify(user.passwordHash, password);
   } catch {

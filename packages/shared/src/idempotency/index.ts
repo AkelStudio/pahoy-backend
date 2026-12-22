@@ -154,7 +154,7 @@ export async function executeIdempotent(params: ExecuteIdempotentParams): Promis
       // Concurrent same-key request won the insert — re-read their stored reply.
       const winner = await adapter.findByKeyHash(keyHash);
       if (!winner) {
-        throw new Error("Idempotency record lost during concurrent insert");
+        throw new Error("Idempotency record lost during concurrent insert", { cause: error });
       }
       if (winner.requestHash !== requestHash) {
         throw new Conflict("Idempotency-Key was already used with a different request payload");

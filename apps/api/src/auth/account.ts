@@ -126,7 +126,7 @@ export async function updateLocation(
 
 /** Verify a plaintext password against an argon2 hash, else 401. */
 async function verifyPasswordOr401(hashStr: string, plaintext: string): Promise<void> {
-  let ok = false;
+  let ok: boolean;
   try {
     ok = await verify(hashStr, plaintext);
   } catch {
