@@ -65,24 +65,23 @@ jobs:
       - name: Prisma generate
         run: pnpm --filter @pahoy/db db:generate
 
-      # MinIO requires the `server /data` command. A GitHub Actions `services:`
-      # entry cannot express a container command (@see options are docker-create
-      # flags and the image is appended last, so `server` would be read as the
-      # image), so start it as a background container and wait for liveness.
-      - name: Start MinIO (S3)
+      # S3 mock: MinIO's public images (quay.io and Docker Hub) were pulled
+      # behind auth (401 on pull, 410 on dl.min.io), so CI uses SeaweedFS's
+      # S3 API instead, which accepts the same path-style presigned flow.
+      # Started as a background container (needs `server -s3` args); the S3
+      # root listing doubles as the liveness probe here.
+      - name: Start S3 mock (SeaweedFS)
         run: |
-          docker run -d --name minio \
-            -p 9000:9000 \
-            -e MINIO_ROOT_USER=minioadmin \
-            -e MINIO_ROOT_PASSWORD=minioadmin \
-            quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
+          docker run -d --name s3mock \
+            -p 9000:8333 \
+            chrislusf/seaweedfs:4.59 server -s3 -s3.port=8333 -master.port=9333 -filer.port=8888 -dir=/data
           for i in $(seq 1 30); do
-            if curl -fsS http://localhost:9000/minio/health/live >/dev/null; then
-              echo "MinIO is ready"; exit 0
+            if curl -fsS http://localhost:9000/ >/dev/null; then
+              echo "S3 mock is ready"; exit 0
             fi
             sleep 2
           done
-          echo "MinIO did not become ready"; docker logs minio; exit 1
+          echo "S3 mock did not become ready"; docker logs s3mock; exit 1
 
       - name: Lint
         run: pnpm -r lint
@@ -110,7 +109,7 @@ jobs:
       - name: OpenAPI in sync
         run: pnpm openapi && git diff --exit-code -- docs/openapi.json
 
-      - name: Create MinIO bucket
+      - name: Create S3 bucket
         run: pnpm --filter @pahoy/api s3:create-bucket
 
       - name: Tests

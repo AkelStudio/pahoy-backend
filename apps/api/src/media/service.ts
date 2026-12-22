@@ -41,6 +41,10 @@ const s3 = new S3Client({
     secretAccessKey: config.S3_SECRET_ACCESS_KEY,
   },
   forcePathStyle: !presignEndpoint.includes("amazonaws.com"),
+  // Presigned PUTs: the client uploads afterwards, so it cannot supply the
+  // CRC32 the SDK would otherwise embed (checksum of an empty body) in the
+  // signed URL — strict S3 stores reject that mismatch (BadDigest).
+  requestChecksumCalculation: "WHEN_REQUIRED",
 });
 
 /** Build the S3 object key for a user's upload (design §4.5: `<userId>/<scope>/<name>`). */
