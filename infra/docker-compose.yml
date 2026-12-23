@@ -68,8 +68,8 @@ services:
         pnpm --filter @pahoy/db db:seed
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-pahoy}:${POSTGRES_PASSWORD:-pahoy}@postgis:5432/${POSTGRES_DB:-pahoy}?schema=public
-      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret-at-least-32-chars}
-      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-change-me-to-another-long-random-secret-32-chars}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (openssl rand -base64 48)}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?TOTP_ENCRYPTION_KEY must be set (openssl rand -base64 48)}
     depends_on:
       postgis:
         condition: service_healthy
@@ -81,8 +81,8 @@ services:
       dockerfile: infra/Dockerfile.api
     command: pnpm --filter @pahoy/api s3:create-bucket
     environment:
-      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret-at-least-32-chars}
-      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-change-me-to-another-long-random-secret-32-chars}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (openssl rand -base64 48)}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?TOTP_ENCRYPTION_KEY must be set (openssl rand -base64 48)}
       DATABASE_URL: postgresql://${POSTGRES_USER:-pahoy}:${POSTGRES_PASSWORD:-pahoy}@postgis:5432/${POSTGRES_DB:-pahoy}?schema=public
       S3_ENDPOINT: http://minio:9000
       S3_BUCKET: ${S3_BUCKET:-pahoy}
@@ -101,8 +101,8 @@ services:
       PORT: 4000
       DATABASE_URL: postgresql://${POSTGRES_USER:-pahoy}:${POSTGRES_PASSWORD:-pahoy}@postgis:5432/${POSTGRES_DB:-pahoy}?schema=public
       REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret-at-least-32-chars}
-      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-change-me-to-another-long-random-secret-32-chars}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (openssl rand -base64 48)}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?TOTP_ENCRYPTION_KEY must be set (openssl rand -base64 48)}
       S3_ENDPOINT: http://minio:9000
       # Signed into presigned URLs, so it must be reachable by the client
       # (browser / mobile), not the internal compose network name.
@@ -139,8 +139,8 @@ services:
       GATEWAY_PORT: 4001
       DATABASE_URL: postgresql://${POSTGRES_USER:-pahoy}:${POSTGRES_PASSWORD:-pahoy}@postgis:5432/${POSTGRES_DB:-pahoy}?schema=public
       REDIS_URL: redis://redis:6379
-      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-secret-at-least-32-chars}
-      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:-change-me-to-another-long-random-secret-32-chars}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set (openssl rand -base64 48)}
+      TOTP_ENCRYPTION_KEY: ${TOTP_ENCRYPTION_KEY:?TOTP_ENCRYPTION_KEY must be set (openssl rand -base64 48)}
       LOG_LEVEL: ${LOG_LEVEL:-info}
     ports:
       - "4001:4001"
